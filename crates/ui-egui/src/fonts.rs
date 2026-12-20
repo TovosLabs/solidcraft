@@ -1071,7 +1071,7 @@ mod tests {
     }
 
     #[test]
-    fn web_download_and_preference_changes_compose_without_losing_plex_or_japanese() {
+    fn web_download_and_preference_changes_compose_without_losing_the_bundled_face_or_japanese() {
         let ctx = test_context();
         let chosen = solidcraft_engine::sketch::DEFAULT_FONT_FAMILY;
         install(&ctx, web_font_definitions(chosen, None));
@@ -1454,8 +1454,8 @@ mod tests {
             assert_eq!(list.first().map(String::as_str), Some(CJK_FALLBACK));
             assert!(list.contains(&defaults.families[&family][0]), "the bundled weight remains available");
         }
-        assert_eq!(fonts.families[&FontFamily::Monospace][0], "plex-mono");
-        let chosen = egui::FontData::from_static(look::PLEX_SANS);
+        assert_eq!(fonts.families[&FontFamily::Monospace][0], "jetbrains-mono");
+        let chosen = egui::FontData::from_static(look::UI_SANS);
         let mut fonts = with_ui_font(fonts, chosen);
         promote_font_to_front(&mut fonts, CJK_FALLBACK);
         for family in sans_families() {

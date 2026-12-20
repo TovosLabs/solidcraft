@@ -26,15 +26,15 @@ fn install_gives_the_kit_solidcrafts_icons_glyphs_fonts_and_themes() {
     // The built-in themes are every shipped file, each read.
     assert!(!themes::BUILTIN.is_empty());
     assert_eq!(theme_files::builtin().len(), themes::BUILTIN.len());
-    // The fonts: Plex leads every weight family and the monospace one once a frame has begun.
+    // The fonts: Archivo leads every weight family and the monospace one once a frame has begun.
     ctx.run_ui(egui::RawInput::default(), |_| {}).textures_delta.clear();
     let installed = ctx.fonts(|f| f.definitions().clone());
     let bundled = fonts::definitions();
     for family in type_face::sans_families().into_iter().chain([egui::FontFamily::Monospace]) {
         assert_eq!(installed.families.get(&family), bundled.families.get(&family), "{family:?}");
     }
-    assert_eq!(installed.font_data["plex-sans"].bytes(), fonts::PLEX_SANS);
-    assert_eq!(installed.font_data["plex-mono"].bytes(), fonts::PLEX_MONO);
+    assert_eq!(installed.font_data["archivo"].bytes(), fonts::UI_SANS);
+    assert_eq!(installed.font_data["jetbrains-mono"].bytes(), fonts::UI_MONO);
     assert!(ctx.fonts_mut(|f| f.has_glyphs(&type_face::semibold(14.0), "Extrude")));
     let heading = ctx.global_style().text_styles[&egui::TextStyle::Heading].family.clone();
     assert_eq!(heading, type_face::semibold(1.0).family);
