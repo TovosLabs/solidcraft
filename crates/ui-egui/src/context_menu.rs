@@ -4650,6 +4650,9 @@ mod tests {
         assert_eq!(h.app.session.doc.units, "cm");
         assert!(h.app.viewport.context_menu.is_none());
         h.app.status = None;
+        // MANAGE is off the row by default (#59): this is about its Units button.
+        h.app.preferences.hidden_toolbar_tabs.clear();
+        h.frames(1);
         h.step(&json!({"click":{"handle":"tab:MANAGE"}})).unwrap();
         let button = crate::scenario::rect_of("button:document.units").unwrap();
         h.step(&json!({"click":{"handle":"button:document.units"}})).unwrap();
@@ -4681,7 +4684,10 @@ mod tests {
         assert!(h.app.viewport.context_menu.is_none());
         assert!(!error(&h));
         assert!(h.app.session.undo.is_empty(), "a display style is not a design edit");
-        // The real ribbon path: the VIEW tab's panel drop-down, then the Visual style row.
+        // The real ribbon path: the VIEW tab's panel drop-down, then the Visual style row. VIEW is
+        // off the row by default (#59), so it is put back first.
+        h.app.preferences.hidden_toolbar_tabs.clear();
+        h.frames(1);
         h.step(&json!({"click":{"handle":"tab:VIEW"}})).unwrap();
         h.step(&json!({"click":{"handle":"panel:VIEW:VIEWS"}})).unwrap();
         h.step(&json!({"click":{"handle":"toolbar:view.visual_style"}})).unwrap();

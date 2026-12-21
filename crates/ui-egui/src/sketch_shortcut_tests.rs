@@ -683,12 +683,14 @@ fn a_feature_started_while_the_marker_rolls_back_waits_for_it() {
 
 /// The SKETCH tab kept shown (#7904): right after MODEL with no sketch open, its drawing and
 /// reference tools look enabled and start a sketch first (on the selected plane, else on the plane
-/// picked next) with the tool ready; tools that need a sketch's geometry stay disabled. Off, as by
-/// default, the tab waits for a sketch.
+/// picked next) with the tool ready; tools that need a sketch's geometry stay disabled. On by
+/// default (#59); off, the tab waits for a sketch.
 #[test]
 fn the_kept_sketch_tab_sits_after_model_and_its_tools_start_a_sketch() {
     let mut h = Harness::new();
-    assert!(!crate::workspace::visible_tabs(&h.app).contains(&"SKETCH"), "off by default");
+    assert!(crate::workspace::visible_tabs(&h.app).contains(&"SKETCH"), "on by default (#59)");
+    h.call("ui.prefs", json!({"sketch_tab_always": false}));
+    assert!(!crate::workspace::visible_tabs(&h.app).contains(&"SKETCH"), "off, it waits for a sketch");
     h.call("ui.prefs", json!({"sketch_tab_always": true}));
     assert_eq!(crate::workspace::visible_tabs(&h.app)[..2], ["MODEL", "SKETCH"]);
     let info = |h: &Harness, id: &str| crate::render_workspace::interactive_command_info(&h.app, solidcraft_engine::find_command(id).unwrap());

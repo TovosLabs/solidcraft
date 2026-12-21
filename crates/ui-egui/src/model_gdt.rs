@@ -1012,6 +1012,8 @@ mod tests {
     fn the_annotate_tab_shows_finish_and_cancel_only_in_annotate_mode() {
         let finish_shown = |h: &Harness| crate::toolbar::ribbon_panels(&h.app, "ANNOTATE").iter().any(|(panel, _, _)| *panel == "FINISH ANNOTATE");
         let mut h = Harness::new();
+        // ANNOTATE is off the row by default (#59): this is about the tab itself.
+        crate::workspace::set_tab_shown(&mut h.app, "ANNOTATE", true);
         h.app.run("solid.box", json!({"length": 80, "width": 40, "height": 30, "body_name": "Box"})).unwrap();
         h.app.ui.tab = "ANNOTATE".into();
         h.frames(3);

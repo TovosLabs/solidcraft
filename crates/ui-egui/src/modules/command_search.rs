@@ -181,7 +181,8 @@ impl Ranking {
                     .max(command_score(&q, info.label))
                     .max(command_score(&q, c.id) * 9 / 10)
                     .max(keyword_score(&q, keywords(c.id)))
-                    .max(command_score(&q, tab).max(command_score(&q, home_tab)) / 3)
+                    // The tab matches as shown, in English, and by its id (MODEL reads Parts, #59).
+                    .max(command_score(&q, tab).max(command_score(&q, crate::workspace::tab_label(home_tab))).max(command_score(&q, home_tab)) / 3)
                     .max(command_score(&q, panel).max(command_score(&q, home_panel)) / 3);
                 let recent = recent.iter().position(|r| r == c.id).map_or(0, |i| 2000u32.saturating_sub(i.min(2000) as u32));
                 // Commands that can run now come before those that can't.

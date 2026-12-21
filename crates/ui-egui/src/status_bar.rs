@@ -386,6 +386,8 @@ mod tests {
         use crate::ui_intent::{Act, InstanceEpoch, Intent, NodeId, Phase, TestHost};
         let mut app = SolveApp::new(Default::default(), Default::default());
         app.home.open = false;
+        // The catalog follows the row, and MANAGE is off it by default (#59).
+        app.preferences.hidden_toolbar_tabs.clear();
         let mut rt = std::mem::take(&mut app.ui_runtime);
         let mut host = TestHost::default();
         for open in [true, false] {

@@ -83,8 +83,9 @@ macro_rules! layout_preferences {
             /// behind a card with the file's progress and Cancel, as it always did. Off (the default): the
             /// operation is a row of the operations panel and the design stays usable meanwhile.
             file_operations_wait: bool = false, PAGE_LAYOUT;
-            /// Toolbar tabs hidden by the person. An empty list keeps every existing tab visible.
-            hidden_toolbar_tabs: Vec<String> = Vec::new(), PAGE_LAYOUT;
+            /// Toolbar tabs hidden by the person. A fresh install hides INSERT, ANNOTATE, MANAGE and
+            /// VIEW, whose commands PARTS › INSERT and search reach (#59); an empty list shows every tab.
+            hidden_toolbar_tabs: Vec<String> = crate::workspace::TABS_OFF_BY_DEFAULT.iter().map(|tab| (*tab).to_owned()).collect(), PAGE_LAYOUT;
             /// On, the History bar folds long runs of one component's features into chips and starts
             /// feature folders folded, and a STEP insert that brings more than one item goes into a
             /// `Group #N` folder (#8885). Off, the default, shows each feature, starts folders open and
@@ -187,8 +188,8 @@ macro_rules! layout_preferences {
             /// window itself (#20385); the bar still moves the window. On by default, as before.
             show_window_controls: bool = true, PAGE_LAYOUT;
             /// Keep the SKETCH tab in the ribbon, right after MODEL, while no sketch is open; its drawing
-            /// tools then start a sketch first (#7904).
-            sketch_tab_always: bool = false, PAGE_LAYOUT;
+            /// tools then start a sketch first (#7904). On by default: SKETCHING is one of the main tabs (#59).
+            sketch_tab_always: bool = true, PAGE_LAYOUT;
             /// A thin bar along the window's bottom edge: what is being edited, the open sketch's state
             /// and the design's units (#7243). Off by default.
             status_bar: bool = false, PAGE_LAYOUT;

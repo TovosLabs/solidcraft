@@ -53,6 +53,14 @@ pub fn tab_label(tab: &str) -> &str {
         "DRAWING ANNOTATE" => "Annotate",
         "DRAWING PARTS" => "Parts & Tables",
         "DRAWING REVIEW" => "Review",
+        // The Tovos command map (#59) names the design tabs by the work done on them; their ids,
+        // and every saved customisation keyed on them, stay as they were.
+        "MODEL" => "PARTS",
+        "SKETCH" => "SKETCHING",
+        "SURFACE" => "SURFACING",
+        "WELDMENTS" => "STRUCTURES",
+        "INSPECT" => "INSPECTION",
+        "ASSEMBLE" => "ASSEMBLY",
         _ => tab.strip_prefix("RENDER ").unwrap_or(tab),
     }
 }
@@ -692,6 +700,22 @@ pub struct Section {
 /// MANAGE, their canonical home.
 const CONFIGURE: &[&str] = &["parameters.change", "config.table", "config.configure"];
 
+/// The surface checks, on INSPECTION and on SURFACING (#59).
+const SURFACE_QUALITY: &[&str] = &[
+    "inspect.zebra",
+    "inspect.curvature_map",
+    "inspect.curvature_comb",
+    "inspect.isocurve",
+    "inspect.control_net",
+    "inspect.minimum_radius",
+    "inspect.environment_map",
+    "inspect.continuity",
+];
+
+/// Groups that repeat commands whose home is elsewhere (#59): a command's destination, which
+/// search and the ribbon's own lookups use, stays its home.
+const REPEATED_SECTIONS: &[(&str, &str)] = &[("MODEL", "INSERT"), ("SURFACE", "SURFACE QUALITY")];
+
 /// Commands that stay for agents, MCP and scripts but are not offered to people: the sketch solves
 /// itself after every edit, so a Solve button (and the search hit for it) only confuses; drawn 3D
 /// points are moved with the triad that appears when one is clicked, not a Move button. People
@@ -822,6 +846,36 @@ pub const SECTIONS: &[Section] = &[
         promoted: 3,
         ids: &["construct.plane", "construct.axis", "construct.point", "construct.plane.offset"],
     },
+    // The INSERT tab's files, images, 2D, library and links and the model annotations, as one
+    // menu on PARTS (#59): those tabs are off the row by default.
+    Section {
+        tab: "MODEL",
+        panel: "INSERT",
+        promoted: 1,
+        ids: &[
+            "file.insert_step",
+            "file.insert_mesh",
+            "pointcloud.insert",
+            "component.insert_design",
+            "canvas.insert",
+            "canvas.decal",
+            "sketch.insert_dxf",
+            "sketch.insert_svg",
+            "sketch.insert_airfoil",
+            "parts.fastener",
+            "parts.library",
+            "gear.insert",
+            "parts.insert",
+            "pulley.insert",
+            "generator.insert",
+            "component.update_links",
+            "component.break_link",
+            "annotation.plane.add",
+            "annotation.frame.add",
+            "annotation.datum.add",
+            "sketch.brush_3d",
+        ],
+    },
     // Only while a component other than the design is active (`toolbar::panel_shown`), pinned at
     // the right as FINISH SKETCH is. The next group comes after it when both show.
     Section { tab: "MODEL", panel: "ACTIVE COMPONENT", promoted: 1, ids: &["component.activate.parent"] },
@@ -853,6 +907,8 @@ pub const SECTIONS: &[Section] = &[
         promoted: 2,
         ids: &["mesh.reduce", "mesh.convert", "mesh.section_stack", "file.insert_mesh", "file.save_mesh"],
     },
+    // INSPECTION's surface checks, kept on SURFACING too (#59).
+    Section { tab: "SURFACE", panel: "SURFACE QUALITY", promoted: 2, ids: SURFACE_QUALITY },
     // Assemble mode (#28099): Start opens its own tab, as Create Sketch opens SKETCH.
     Section { tab: "ASSEMBLE", panel: "ASSEMBLE MODE", promoted: 1, ids: &["assemble.begin"] },
     Section {
@@ -972,21 +1028,7 @@ pub const SECTIONS: &[Section] = &[
             "inspect.thickness",
         ],
     },
-    Section {
-        tab: "INSPECT",
-        panel: "SURFACE QUALITY",
-        promoted: 4,
-        ids: &[
-            "inspect.zebra",
-            "inspect.curvature_map",
-            "inspect.curvature_comb",
-            "inspect.isocurve",
-            "inspect.control_net",
-            "inspect.minimum_radius",
-            "inspect.environment_map",
-            "inspect.continuity",
-        ],
-    },
+    Section { tab: "INSPECT", panel: "SURFACE QUALITY", promoted: 4, ids: SURFACE_QUALITY },
     Section { tab: "INSPECT", panel: "HISTORY", promoted: 3, ids: &["timeline.play", "timeline.dependents", "document.inspect"] },
     // Annotations on the model (RFC 0025): the drawing's Annotate tab, in its order, with the model's
     // planes. Any tool here enters Annotate mode, which Finish or Cancel leaves, as a sketch does.
@@ -1397,7 +1439,14 @@ pub(crate) fn legacy_render_destination(c: &CommandSpec) -> Option<(&'static str
         _ => None,
     };
     primary
-        .or_else(|| SECTIONS.iter().chain(LEGACY_RENDER_SECTIONS).find(|s| s.ids.contains(&c.id)).map(|s| (s.tab, s.panel)))
+        .or_else(|| {
+            SECTIONS
+                .iter()
+                .chain(LEGACY_RENDER_SECTIONS)
+                .filter(|s| !REPEATED_SECTIONS.contains(&(s.tab, s.panel)))
+                .find(|s| s.ids.contains(&c.id))
+                .map(|s| (s.tab, s.panel))
+        })
         .or_else(|| PLACEMENTS.iter().find(|(t, p, ..)| *t == c.tab && *p == c.panel).map(|(_, _, t, p)| (*t, *p)))
 }
 
@@ -1560,7 +1609,38 @@ pub fn tab_icon(tab: &str) -> &'static str {
 /// Tabs shown by default, in row order. Sketch has its own visibility preference and the Render
 /// workspace owns its controls, so neither is on this list.
 pub fn choosable_tabs() -> impl Iterator<Item = &'static str> {
-    TABS.iter().copied().chain(SPECIALTY_TABS.iter().map(|o| o.tab))
+    ROW_ORDER.iter().copied()
+}
+
+/// The design tabs in row order (#59): Parts, Surfacing, Sheet metal, Structures, Inspection,
+/// then Assembly (while an assembly is open) and the tabs off the row by default. SKETCH, kept,
+/// goes right after MODEL ([`crate::environment::push_tabs`]).
+pub const ROW_ORDER: &[&str] = &["MODEL", "SURFACE", "SHEET METAL", "WELDMENTS", "INSPECT", "ASSEMBLE", "INSERT", "ANNOTATE", "MANAGE", "VIEW"];
+
+/// Tabs off the row on a fresh install (#59): their commands are on PARTS › INSERT, in search,
+/// and back on the row from the tab menu.
+pub const TABS_OFF_BY_DEFAULT: &[&str] = &["INSERT", "ANNOTATE", "MANAGE", "VIEW"];
+
+/// Whether the design shown is an assembly: it has more than one component (as its drawings
+/// decide), it is in Assemble mode, or it is an assembly file (`.scasm`, new or opened), even
+/// while still empty.
+fn design_is_assembly(app: &crate::SolveApp) -> bool {
+    let session = &app.session;
+    let assembly_ext = |ext: &str| ext.eq_ignore_ascii_case(solidcraft_engine::io::ASSEMBLY_EXT);
+    solidcraft_engine::doc::drawing::template::is_assembly(&session.doc)
+        || session.assembling()
+        || session.save_extension.is_some_and(assembly_ext)
+        || session.path.as_deref().and_then(crate::file_kind_start::start_of) == Some(crate::file_kind_start::Start::Assembly)
+}
+
+/// Whether a tab the person keeps on belongs on the row now: ASSEMBLY only while the design is
+/// an assembly (#59); ANNOTATE also while Annotate mode is open, for its Finish, even when off.
+fn on_row_now(app: &crate::SolveApp, tab: &str) -> bool {
+    match tab {
+        "ASSEMBLE" => tab_turned_on(app, tab) && design_is_assembly(app),
+        "ANNOTATE" => tab_turned_on(app, tab) || app.session.annotating(),
+        _ => tab_turned_on(app, tab),
+    }
 }
 
 /// The person's choice. Every tab is on until explicitly hidden.
@@ -1594,11 +1674,10 @@ pub fn visible_tabs(app: &crate::SolveApp) -> Vec<&'static str> {
     if !app.toolbar_custom.tab_order.is_empty() {
         return ordered_tabs(app, &app.toolbar_custom.tab_order);
     }
-    let mut tabs: Vec<_> = TABS.iter().copied().filter(|tab| tab_turned_on(app, tab)).collect();
+    let mut tabs: Vec<_> = choosable_tabs().filter(|tab| on_row_now(app, tab)).collect();
     // SKETCH kept shown goes right after MODEL, whether a sketch is open or not (#7904); an
     // open environment's tab goes at the end.
     crate::environment::push_tabs(app, &mut tabs);
-    tabs.extend(SPECIALTY_TABS.iter().map(|o| o.tab).filter(|tab| tab_turned_on(app, tab)));
     tabs
 }
 
@@ -1608,7 +1687,7 @@ pub fn visible_tabs(app: &crate::SolveApp) -> Vec<&'static str> {
 /// Assemble mode's tab. Hidden tabs stay hidden; a listed tab this version lacks is passed over.
 fn ordered_tabs(app: &crate::SolveApp, order: &[String]) -> Vec<&'static str> {
     let rank = |tab: &str| order.iter().position(|t| t == tab).unwrap_or(order.len());
-    let mut tabs: Vec<&'static str> = choosable_tabs().filter(|tab| tab_turned_on(app, tab)).collect();
+    let mut tabs: Vec<&'static str> = choosable_tabs().filter(|tab| on_row_now(app, tab)).collect();
     // A stable sort: tabs the order leaves out keep their usual order after the listed ones.
     tabs.sort_by_key(|tab| rank(tab));
     crate::environment::push_tabs(app, &mut tabs);
@@ -1628,6 +1707,9 @@ fn home_tab(app: &crate::SolveApp) -> &'static str {
 pub fn starts_a_sketch(app: &crate::SolveApp, id: &str) -> bool {
     app.preferences.sketch_tab_always
         && focused_sketch(app).is_none()
+        // A sketch open in another view (a pen stroke's, #59) is the one the tool draws in: a
+        // second sketch would take its place.
+        && app.session.active_sketch.is_none()
         && solidcraft_engine::find_command(id)
             .and_then(destination)
             .is_some_and(|(tab, panel)| tab == "SKETCH" && matches!(panel, "CREATE" | "REFERENCE"))
@@ -2440,9 +2522,9 @@ mod tests {
     #[test]
     fn the_annotate_tab_mirrors_the_drawings_and_its_tools_enter_annotate_mode() {
         assert_eq!(panels("ANNOTATE"), ["PLANE", "MEASURE", "GD&T", "NOTES", "MARKUP", "FINISH ANNOTATE"]);
-        // The 3D Brush is on the Annotate tab only, out of the sketch tabs.
+        // The 3D Brush is on the Annotate tab and in Parts › Insert (#59), out of the sketch tabs.
         let brush: Vec<_> = SECTIONS.iter().filter(|s| s.ids.contains(&"sketch.brush_3d")).map(|s| (s.tab, s.panel)).collect();
-        assert_eq!(brush, [("ANNOTATE", "MARKUP")]);
+        assert_eq!(brush, [("MODEL", "INSERT"), ("ANNOTATE", "MARKUP")]);
         assert!(!panels("INSPECT").contains(&"ANNOTATE"), "Inspect › Annotate is gone");
         let drawing = SECTIONS.iter().find(|s| s.tab == "DRAWING ANNOTATE" && s.panel == "GD&T").map(|s| s.ids.len());
         let model = SECTIONS.iter().find(|s| s.tab == "ANNOTATE" && s.panel == "GD&T").map(|s| s.ids.len());
@@ -2456,10 +2538,13 @@ mod tests {
         h.app.run("solid.box", json!({"length": 80, "width": 40, "height": 30, "body_name": "Box"})).unwrap();
         let plane = h.app.run("annotation.plane.add", json!({"on": {"view": "front"}})).unwrap()["plane"].as_u64();
         let steps = h.app.session.undo.len();
-        assert!(visible_tabs(&h.app).contains(&"ANNOTATE"));
+        assert!(!visible_tabs(&h.app).contains(&"ANNOTATE"), "off the row by default (#59)");
         h.app.ui.tab = "ANNOTATE".into();
         h.app.start("annotation.datum.add");
         assert!(h.app.session.annotating(), "a tool on the tab enters the mode");
+        assert!(visible_tabs(&h.app).contains(&"ANNOTATE"), "Annotate mode brings its tab, for Finish and Cancel");
+        // Turned on, the tab stays on the row after Finish.
+        set_tab_shown(&mut h.app, "ANNOTATE", true);
         assert_eq!(h.app.session.annotation_plane_active(), plane, "on the plane the front view faces");
         crate::dialogs::cancel(&mut h.app);
         h.app.dialog = None;
@@ -2770,9 +2855,11 @@ mod tests {
     #[test]
     fn contextual_tabs_follow_the_active_body_and_allow_other_tabs() {
         let mut h = crate::scenario::Harness::new();
-        let mut fresh = TABS.to_vec();
-        fresh.extend(["SHEET METAL", "WELDMENTS"]);
-        assert_eq!(visible_tabs(&h.app), fresh, "SHEET METAL and WELDMENTS are reachable before any sheet body or member exists");
+        assert_eq!(
+            visible_tabs(&h.app),
+            ["MODEL", "SKETCH", "SURFACE", "SHEET METAL", "WELDMENTS", "INSPECT"],
+            "SHEET METAL and WELDMENTS are reachable before any sheet body or member exists"
+        );
         h.app.run("sketch.create", json!({"plane":"XY"})).unwrap();
         assert_eq!(h.app.ui.tab, "SKETCH");
         h.app.run("sketch.rectangle.two_point", json!({"p0":[0,0],"p1":[40,30]})).unwrap();
@@ -2859,12 +2946,16 @@ mod tests {
     fn standard_tabs_show_until_hidden_and_every_tab_can_be_hidden() {
         let mut h = crate::scenario::Harness::new();
         h.frames(2);
-        assert!(h.app.preferences.hidden_toolbar_tabs.is_empty());
+        assert_eq!(h.app.preferences.hidden_toolbar_tabs, TABS_OFF_BY_DEFAULT, "a fresh install keeps the command map's tabs (#59)");
         assert_eq!(h.app.ui.tab, "MODEL");
+        // The rest is about hiding and showing: start from every tab on, SKETCH only in a sketch.
+        h.app.preferences.hidden_toolbar_tabs.clear();
+        h.app.preferences.sketch_tab_always = false;
+        h.frames(2);
 
         // Hide the selected tab from its own menu: it leaves the row and the next tab is selected.
         h.step(&json!({"click":{"handle":"tab:MODEL"},"button":"right"})).unwrap();
-        h.call("ui.menuPick", json!({"item":"Model"}));
+        h.call("ui.menuPick", json!({"item":"Parts"}));
         h.frames(2);
         assert_eq!(h.app.preferences.hidden_toolbar_tabs, ["MODEL"]);
         assert!(crate::scenario::handle_at("tab:MODEL").is_none());
@@ -2879,8 +2970,9 @@ mod tests {
         h.step(&json!({"click":{"handle":"prefs:toolbar_tab:VIEW"}})).unwrap();
         assert_eq!(h.app.preferences.hidden_toolbar_tabs, ["VIEW"]);
         h.call("ui.prefs", json!({"button":"defaults"}));
-        assert!(h.app.preferences.hidden_toolbar_tabs.is_empty(), "the Interface page's defaults show every standard tab");
+        assert_eq!(h.app.preferences.hidden_toolbar_tabs, TABS_OFF_BY_DEFAULT, "the Interface page's defaults restore the command map's tabs");
         h.call("ui.prefs", json!({"button":"ok"}));
+        h.app.preferences.sketch_tab_always = false;
 
         // The control channel checks the list, and it is kept with the preferences.
         assert!(h.call("ui.prefs", json!({"hidden_toolbar_tabs": ["SKETCH"]}))["error"].is_string(), "only choosable tabs");
@@ -2909,7 +3001,7 @@ mod tests {
         assert_eq!(h.app.ui.tab, "");
         // The plus brings a tab back.
         h.step(&json!({"click":{"handle":"ribbon:add_tab"}})).unwrap();
-        h.call("ui.menuPick", json!({"item":"Inspect"}));
+        h.call("ui.menuPick", json!({"item":"Inspection"}));
         h.frames(2);
         assert_eq!(visible_tabs(&h.app), ["INSPECT"]);
         assert_eq!(h.app.ui.tab, "INSPECT");
@@ -2943,14 +3035,22 @@ mod tests {
     fn specialty_tabs_show_by_default_and_stay_hidden_for_features() {
         let mut h = crate::scenario::Harness::new();
         h.frames(2);
-        assert_eq!(visible_tabs(&h.app), choosable_tabs().collect::<Vec<_>>());
-        h.step(&json!({"click":{"handle":"ribbon:add_tab"}})).unwrap();
+        assert_eq!(visible_tabs(&h.app), ["MODEL", "SKETCH", "SURFACE", "SHEET METAL", "WELDMENTS", "INSPECT"]);
         let rows: Vec<_> = crate::toolbar_custom::toolbar_items(&h.app).into_iter().filter(|i| i.id == "ui.toolbarTab").collect();
         assert_eq!(
             rows.iter().map(|i| i.label.as_str()).collect::<Vec<_>>(),
-            ["Model", "Surface", "Assemble", "Insert", "Inspect", "Annotate", "Manage", "View", "Sheet Metal", "Weldments"]
+            ["Parts", "Surfacing", "Sheet Metal", "Structures", "Inspection", "Assembly", "Insert", "Annotate", "Manage", "View"]
         );
-        assert!(rows.iter().all(|i| i.shortcut == "current"), "all existing tabs stay on by default");
+        for (row, tab) in rows.iter().zip(choosable_tabs()) {
+            assert_eq!(row.shortcut == "current", !TABS_OFF_BY_DEFAULT.contains(&tab), "{tab}: only the command map's tabs are on by default (#59)");
+        }
+        // The rest is about the specialty tabs alone: start from every tab on, SKETCH only in a
+        // sketch.
+        h.app.preferences.hidden_toolbar_tabs.clear();
+        h.app.preferences.sketch_tab_always = false;
+        h.frames(2);
+        h.step(&json!({"click":{"handle":"ribbon:add_tab"}})).unwrap();
+        assert!(h.app.viewport.context_menu.is_some());
         h.step(&json!({"click":{"handle":"ribbon:add_tab"}})).unwrap();
         assert!(h.app.viewport.context_menu.is_none(), "a second click closes the menu");
         h.step(&json!({"key":"S"})).unwrap();
@@ -3016,8 +3116,12 @@ mod tests {
         h.call("ui.prefs", json!({"open":"Layout"}));
         h.call("ui.prefs", json!({"button":"defaults"}));
         h.call("ui.prefs", json!({"button":"ok"}));
-        assert!(h.app.preferences.hidden_toolbar_tabs.is_empty());
-        assert_eq!(visible_tabs(&h.app), choosable_tabs().collect::<Vec<_>>(), "defaults restore Sheet Metal and Weldments too");
+        assert_eq!(h.app.preferences.hidden_toolbar_tabs, TABS_OFF_BY_DEFAULT);
+        assert_eq!(
+            visible_tabs(&h.app),
+            ["MODEL", "SKETCH", "SURFACE", "SHEET METAL", "WELDMENTS", "INSPECT"],
+            "defaults restore Sheet Metal and Weldments too"
+        );
     }
 
     /// Parameters and Configurations are on the design tabs they were on before the redesign, and a
@@ -3074,6 +3178,8 @@ mod tests {
     #[test]
     fn starts_palette_and_control_use_the_new_destinations() {
         let mut h = crate::scenario::Harness::new();
+        // About where a start goes: every tab on, MANAGE included.
+        h.app.preferences.hidden_toolbar_tabs.clear();
         // Parameters is also on MODEL, so a start from there stays put; from SURFACE it goes home.
         h.app.ui.tab = "SURFACE".into();
         h.frames(2);
@@ -3090,7 +3196,8 @@ mod tests {
         h.app.start("parameters.change");
         assert_eq!(h.app.ui.tab, "MANAGE");
         h.frames(2);
-        for tab in TABS {
+        // ASSEMBLE only shows for an assembly (#59).
+        for tab in TABS.iter().filter(|tab| **tab != "ASSEMBLE") {
             assert!(crate::scenario::handle_at(&format!("tab:{tab}")).is_some(), "{tab}");
         }
     }
@@ -3102,6 +3209,9 @@ mod tests {
         let specs = solidcraft_engine_app::command_specs();
         let (commands, _) = layout("MANAGE", "CONFIGURATIONS", &specs).unwrap();
         assert!(commands.iter().any(|c| c.id == "config.configure"));
+        // MANAGE is off the row by default (#59): this is about its buttons.
+        h.app.preferences.hidden_toolbar_tabs.clear();
+        h.frames(1);
         h.step(&json!({"click":{"handle":"tab:MANAGE"}})).unwrap();
         h.step(&json!({"click":{"handle":"button:parameters.change"}})).unwrap();
         assert!(h.app.params.is_some(), "the ordinary Parameters button opens the editor");
@@ -3434,6 +3544,8 @@ mod tests {
     #[test]
     fn focused_model_views_suspend_and_resume_only_their_own_sketch_ribbon_and_tool() {
         let mut h = crate::scenario::Harness::new();
+        // SKETCH comes and goes with the open sketch, not kept on the row (#59's default).
+        h.app.preferences.sketch_tab_always = false;
         h.app.home.open = false;
         let owner = h.app.docs.views.active().id;
         let other = crate::documents::view_duplicate(&mut h.app, owner).unwrap();

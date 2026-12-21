@@ -3837,7 +3837,7 @@ fn button_job_value(job: Option<&crate::space_mouse::ButtonJob>) -> String {
 }
 
 /// A job picker's rows as (value, label), told apart where two rows show the same label: a command
-/// among them gets its place in the ribbon as Search commands shows it, "Fillet (SKETCH › MODIFY)",
+/// among them gets its place in the ribbon as Search commands shows it, "Fillet (SKETCHING › MODIFY)",
 /// or its id where it has none (#25978). The other rows keep their label.
 fn distinct_job_labels(app: &SolveApp, mut entries: Vec<(String, String)>) -> Vec<(String, String)> {
     let mut count: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
@@ -13091,17 +13091,18 @@ mod tests {
     fn unapplied_changes_are_not_saved_while_the_dialog_is_open() {
         let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
         assert_eq!(saved_prefs(&app)["preferences"]["theme"], "tovos");
-        assert_eq!(saved_prefs(&app)["preferences"]["sketch_tab_always"], false);
+        // On by default (#59).
+        assert_eq!(saved_prefs(&app)["preferences"]["sketch_tab_always"], true);
         // Open the dialog: the snapshot is taken as `show` and the control channel take it.
         app.prefs_window.shell.open = true;
         prefs_window::hold(&mut app);
         // The Light tile and the Sketch tab box, clicked without Apply.
-        set(&mut app, &json!({"theme": "light", "sketch_tab_always": true})).unwrap();
+        set(&mut app, &json!({"theme": "light", "sketch_tab_always": false})).unwrap();
         assert_eq!(app.preferences.theme, "light", "the live app has the change");
         assert!(!app.ui.dark);
         let held = saved_prefs(&app);
         assert_eq!(held["preferences"]["theme"], "tovos", "a change that was not applied must not be saved");
-        assert_eq!(held["preferences"]["sketch_tab_always"], false);
+        assert_eq!(held["preferences"]["sketch_tab_always"], true);
         assert_eq!(held["dark"], true, "the Light tile's dark flag is not saved either");
         // Apply makes the change the baseline: from now on it is saved.
         prefs_window::press(&mut app, WINDOW_PAGES, prefs_window::Button::Apply).unwrap();
@@ -13115,7 +13116,7 @@ mod tests {
         let after = saved_prefs(&app);
         assert_eq!(after["preferences"]["theme"], "light", "Cancel restores the applied state");
         assert_eq!(after["dark"], false);
-        assert_eq!(after["preferences"]["sketch_tab_always"], true, "Apply's change stays");
+        assert_eq!(after["preferences"]["sketch_tab_always"], false, "Apply's change stays");
     }
 
     #[test]
@@ -13144,15 +13145,16 @@ mod tests {
     fn control_channel_holds_unapplied_changes_out_of_the_saved_settings() {
         let mut h = crate::scenario::Harness::new();
         h.call("ui.prefs", json!({"open": "Layout"}));
-        h.call("ui.prefs", json!({"sketch_tab_always": true}));
-        let saved = saved_prefs(&h.app);
-        assert!(h.app.preferences.sketch_tab_always);
-        assert_eq!(saved["preferences"]["sketch_tab_always"], false, "the control channel's change waits for Apply");
-        h.call("ui.prefs", json!({"button": "apply"}));
-        assert_eq!(saved_prefs(&h.app)["preferences"]["sketch_tab_always"], true, "Apply makes it the saved state");
+        // On by default (#59), so the change turns it off.
         h.call("ui.prefs", json!({"sketch_tab_always": false}));
+        let saved = saved_prefs(&h.app);
+        assert!(!h.app.preferences.sketch_tab_always);
+        assert_eq!(saved["preferences"]["sketch_tab_always"], true, "the control channel's change waits for Apply");
+        h.call("ui.prefs", json!({"button": "apply"}));
+        assert_eq!(saved_prefs(&h.app)["preferences"]["sketch_tab_always"], false, "Apply makes it the saved state");
+        h.call("ui.prefs", json!({"sketch_tab_always": true}));
         h.call("ui.prefs", json!({"button": "cancel"}));
-        assert_eq!(saved_prefs(&h.app)["preferences"]["sketch_tab_always"], true, "Cancel puts back what Apply left");
+        assert_eq!(saved_prefs(&h.app)["preferences"]["sketch_tab_always"], false, "Cancel puts back what Apply left");
     }
 
     #[test]
@@ -13432,9 +13434,10 @@ mod tests {
         h.app.home.open = false;
         h.call("ui.resize", json!({"width":2400,"height":1000}));
         for (lang, want) in [
-            ("en", ["Model", "Surface", "Mesh", "Form", "Sheet Metal", "Render"]),
-            ("de", ["Modell", "Fläche", "Netz", "Form", "Blech", "Rendern"]),
-            ("fr", ["Modèle", "Surface", "Maillage", "Forme", "Tôlerie", "Rendu"]),
+            // MODEL and SURFACE read Parts and Surfacing on the ribbon (#59).
+            ("en", ["Parts", "Surfacing", "Mesh", "Form", "Sheet Metal", "Render"]),
+            ("de", ["Teile", "Flächen", "Netz", "Form", "Blech", "Rendern"]),
+            ("fr", ["Pièces", "Surfaces", "Maillage", "Forme", "Tôlerie", "Rendu"]),
         ] {
             h.app.preferences.language = lang.into();
             h.frames(3);
@@ -13613,10 +13616,12 @@ mod tests {
             scroll_to_and_click(&mut h, "prefs:history_in_browser");
             assert!(h.app.preferences.history_in_browser);
             for tab in crate::workspace::choosable_tabs() {
+                // Some tabs start off (#59): each click turns the tab the other way.
+                let on = crate::workspace::tab_turned_on(&h.app, tab);
                 scroll_to_and_click(&mut h, &format!("prefs:toolbar_tab:{tab}"));
-                assert!(!crate::workspace::tab_turned_on(&h.app, tab));
+                assert_eq!(crate::workspace::tab_turned_on(&h.app, tab), !on, "{tab}");
                 scroll_to_and_click(&mut h, &format!("prefs:toolbar_tab:{tab}"));
-                assert!(crate::workspace::tab_turned_on(&h.app, tab));
+                assert_eq!(crate::workspace::tab_turned_on(&h.app, tab), on, "{tab}");
             }
             assert_eq!(h.app.session.doc.to_json(), doc);
             h.call("ui.prefs", json!({"button":"cancel"}));
@@ -18031,8 +18036,8 @@ mod job_picker_label_tests {
     fn the_button_job_picker_tells_commands_with_the_same_label_apart() {
         let app = SolveApp::new(Default::default(), Default::default());
         let (_, entries) = button_job_entries(&app, false);
-        assert_eq!(label(&entries, "cmd:sketch.fillet"), Some("Fillet (SKETCH › MODIFY)"));
-        assert_eq!(label(&entries, "cmd:solid.fillet"), Some("Fillet (MODEL › MODIFY)"));
+        assert_eq!(label(&entries, "cmd:sketch.fillet"), Some("Fillet (SKETCHING › MODIFY)"));
+        assert_eq!(label(&entries, "cmd:solid.fillet"), Some("Fillet (PARTS › MODIFY)"));
         assert_ne!(label(&entries, "cmd:sketch.pattern.rectangular"), label(&entries, "cmd:solid.pattern.rectangular"));
         assert_eq!(label(&entries, "cmd:solid.extrude"), Some("Extrude"), "a label no other row shows stays as it is");
         assert_eq!(label(&entries, "view:front"), Some("Front"));
@@ -18060,7 +18065,7 @@ mod job_picker_label_tests {
         let (_, entries) = button_job_entries(&app, false);
         let picked = crate::space_mouse::ButtonJob::Command("sketch.fillet".into());
         let shown = picked_label(&entries, &button_job_value(Some(&picked)), || button_job_label(&app, false, Some(&picked)));
-        assert_eq!(shown, "Fillet (SKETCH › MODIFY)");
+        assert_eq!(shown, "Fillet (SKETCHING › MODIFY)");
         assert_eq!(picked_label(&entries, "cmd:not.listed", || "own".into()), "own");
     }
 
@@ -18078,7 +18083,7 @@ mod job_picker_label_tests {
         h.call("ui.resize", serde_json::json!({"width": 1600, "height": 4000}));
         open_at(&mut h.app, PAGE_MOUSE3D);
         h.frames(10);
-        assert!(h.widget("Fillet (SKETCH › MODIFY)").is_some(), "key 1's picker shows which Fillet it runs");
+        assert!(h.widget("Fillet (SKETCHING › MODIFY)").is_some(), "key 1's picker shows which Fillet it runs");
     }
 }
 
