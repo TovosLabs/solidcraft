@@ -10,7 +10,7 @@ the same look: one copy of each piece.
 | `install_tables()` | The process-wide parts: the icon set, the glyphs and the built-in themes |
 | `icons::DATA`, `icons::SET`, `icons::install()` | The icon masters (`icons/design/svg`), colour roles, accents, default accents and aliases (`palette.toml`, `aliases.toml`), compiled by `build.rs`; the set over them; installing it |
 | `glyphs::GLYPHS`, `glyphs::install()` | The code-drawn glyphs (transport, caption, badges, pin, cross, breadcrumb, compass ends, agent pointer, brand mark), with `compass` and `pointer` |
-| `fonts::definitions()`, `fonts::apply(ctx, defs)`, `fonts::install(ctx)`, `fonts::PLEX_SANS`, `fonts::PLEX_MONO` | IBM Plex Sans (four weights of one variable face) and Plex Mono bound to the kit's weight families, egui's faces after them and Hack last |
+| `fonts::definitions()`, `fonts::apply(ctx, defs)`, `fonts::install(ctx)`, `fonts::UI_SANS`, `fonts::UI_MONO` | Archivo (four weights of one variable face) and JetBrains Mono bound to the kit's weight families, egui's faces after them and Hack last |
 | `themes::BUILTIN`, `themes::install()` | The built-in theme files (`themes/*.json`) |
 
 A host that draws SolidCraft's icons plus a few masters of its own installs
@@ -33,6 +33,6 @@ because it ships three kinds of file:
   ([LICENSE-BRAND](../../LICENSE-BRAND)), except masters whose row in ATTRIBUTION.md names another
   licence. Use them as part of SolidCraft; using them in another program needs the maintainers'
   written permission first. A host that installs the kit with its own icon set uses none of them.
-- **IBM Plex faces** (`fonts/`): SIL OFL 1.1, with the licence text beside each (`fonts/*/OFL.txt`).
+- **Faces** (`fonts/`: Archivo and JetBrains Mono for the interface; IBM Plex, kept for text tests and the macOS disk image): SIL OFL 1.1, with the licence text beside each (`fonts/*/OFL.txt`).
 
 Every file has a row in the repository's ATTRIBUTION.md naming its licence.
