@@ -6400,6 +6400,8 @@ mod dropdown_tests {
             h.frames(4);
             (menu, rows)
         };
+        // MANAGE is off the row by default (#59): this is about its drop-down.
+        h.app.preferences.hidden_toolbar_tabs.clear();
         let (short, short_rows) = open(&mut h, "MANAGE", "RULES");
         let (menu, rows) = open(&mut h, "MODEL", "MODIFY");
         assert!(rows.len() > short_rows.len(), "MODEL MODIFY lists more than MANAGE RULES: {rows:?} vs {short_rows:?}");
@@ -9534,9 +9536,11 @@ mod mode_return_tab_tests {
     /// #3250: finishing a sketch goes back to the tab it was started from, not always to MODEL.
     #[test]
     fn finishing_a_sketch_returns_to_the_tab_it_started_from() {
-        for start in ["MODEL", "SURFACE", "ASSEMBLE", "INSERT", "INSPECT", "MANAGE", "VIEW"] {
+        // Every tab on; ASSEMBLE is left out, as it shows only for an assembly (#59).
+        for start in ["MODEL", "SURFACE", "INSERT", "INSPECT", "MANAGE", "VIEW"] {
             let mut h = crate::scenario::Harness::new();
             h.app.home.open = false;
+            h.app.preferences.hidden_toolbar_tabs.clear();
             h.app.ui.tab = start.into();
             h.app.run("sketch.create", json!({"plane":"XY"})).unwrap();
             assert_eq!(h.app.ui.tab, "SKETCH", "{start}: the sketch tab shows while sketching");
@@ -9849,6 +9853,10 @@ mod command_start_tab_tests {
     #[test]
     fn a_command_that_runs_still_moves_the_ribbon() {
         let mut h = on_model_with_a_box();
+        // An assembly's tab is on the row (#59): ASSEMBLE shows only for an assembly.
+        h.app.preferences.hidden_toolbar_tabs.clear();
+        h.app.run("component.create", json!({"name": "Second"})).unwrap();
+        assert!(solidcraft_engine::doc::drawing::template::is_assembly(&h.app.session.doc));
         h.app.start("contact.list");
         assert_eq!(h.app.ui.tab, "ASSEMBLE", "the command ran: the ribbon stays on its tab");
         assert!(!h.app.status.as_ref().is_some_and(|(_, _, error)| *error));
@@ -9868,7 +9876,7 @@ mod persistent_ribbon_tests {
         h.app.ui.tab = "SURFACE".into();
         h.frames(3);
         let lists = crate::toolbar_custom::panel_lists_for(&h.app, "SURFACE");
-        assert_eq!(lists.iter().map(|(p, _, _)| *p).collect::<Vec<_>>(), ["SKETCH", "FORMS", "CREATE", "EDIT", "MESH"]);
+        assert_eq!(lists.iter().map(|(p, _, _)| *p).collect::<Vec<_>>(), ["SKETCH", "FORMS", "CREATE", "EDIT", "MESH", "SURFACE QUALITY"]);
         let (_, forms, _) = lists.iter().find(|(p, _, _)| *p == "FORMS").unwrap();
         assert!(forms.iter().any(|command| command.id == "form.prototype.create"));
         let (_, mesh, count) = lists.iter().find(|(p, _, _)| *p == "MESH").unwrap();
@@ -9889,7 +9897,7 @@ mod persistent_ribbon_tests {
         h.app.preferences.legacy_surface_toolbar = true;
         h.frames(3);
         let lists = crate::toolbar_custom::panel_lists_for(&h.app, "SURFACE");
-        assert_eq!(lists.iter().map(|(p, _, _)| *p).collect::<Vec<_>>(), ["SKETCH", "FORMS", "CREATE", "EDIT", "CONVERT"]);
+        assert_eq!(lists.iter().map(|(p, _, _)| *p).collect::<Vec<_>>(), ["SKETCH", "FORMS", "CREATE", "EDIT", "CONVERT", "SURFACE QUALITY"]);
         let (_, create, count) = lists.iter().find(|(p, _, _)| *p == "CREATE").unwrap();
         assert!(!create.iter().any(|c| c.id == "surface.thicken"));
         assert_eq!(*count, 4);

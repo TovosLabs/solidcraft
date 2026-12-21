@@ -131,6 +131,8 @@ fn window_chrome_renders_in_the_active_language() {
         let mut h = Harness::new();
         h.app.preferences.language = lang.into();
         h.app.home.open = false;
+        // VIEW, clicked below, is off the row by default (#59).
+        h.app.preferences.hidden_toolbar_tabs.clear();
         // This translation check needs stable script-font metrics while its pointer events run.
         crate::fonts::setup_fonts_for(&h.ctx, lang, &h.app.preferences.ui_font);
         h.frames(2);

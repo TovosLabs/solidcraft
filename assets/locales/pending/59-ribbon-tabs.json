@@ -1,0 +1,102 @@
+{
+  "en": {
+    "INSPECTION": "INSPECTION",
+    "Inspection": "Inspection",
+    "PARTS": "PARTS",
+    "SKETCHING": "SKETCHING",
+    "STRUCTURES": "STRUCTURES",
+    "SURFACING": "SURFACING",
+    "Sketching": "Sketching",
+    "Structures": "Structures",
+    "Surfacing": "Surfacing"
+  },
+  "ar": {
+    "INSPECTION": "الفحص",
+    "Inspection": "الفحص",
+    "PARTS": "القطع",
+    "SKETCHING": "الرسم التخطيطي",
+    "STRUCTURES": "الهياكل",
+    "SURFACING": "تشكيل الأسطح",
+    "Sketching": "الرسم التخطيطي",
+    "Structures": "الهياكل",
+    "Surfacing": "تشكيل الأسطح"
+  },
+  "de": {
+    "INSPECTION": "PRÜFUNG",
+    "Inspection": "Prüfung",
+    "PARTS": "TEILE",
+    "SKETCHING": "SKIZZIEREN",
+    "STRUCTURES": "STRUKTUREN",
+    "SURFACING": "FLÄCHEN",
+    "Sketching": "Skizzieren",
+    "Structures": "Strukturen",
+    "Surfacing": "Flächen"
+  },
+  "he": {
+    "INSPECTION": "בדיקה",
+    "Inspection": "בדיקה",
+    "PARTS": "חלקים",
+    "SKETCHING": "שרטוט סקיצות",
+    "STRUCTURES": "מבנים",
+    "SURFACING": "משטחים",
+    "Sketching": "שרטוט סקיצות",
+    "Structures": "מבנים",
+    "Surfacing": "משטחים"
+  },
+  "ja": {
+    "INSPECTION": "検査",
+    "Inspection": "検査",
+    "PARTS": "部品",
+    "SKETCHING": "スケッチ作成",
+    "STRUCTURES": "構造",
+    "SURFACING": "サーフェス作成",
+    "Sketching": "スケッチ作成",
+    "Structures": "構造",
+    "Surfacing": "サーフェス作成"
+  },
+  "ko": {
+    "Assembly": "조립품",
+    "INSPECTION": "검사",
+    "Inspection": "검사",
+    "PARTS": "부품",
+    "SKETCHING": "스케치 작성",
+    "STRUCTURES": "구조물",
+    "SURFACING": "곡면 모델링",
+    "Sketching": "스케치 작성",
+    "Structures": "구조물",
+    "Surfacing": "곡면 모델링"
+  },
+  "vi": {
+    "INSPECTION": "KIỂM TRA",
+    "Inspection": "Kiểm tra",
+    "PARTS": "CHI TIẾT",
+    "SKETCHING": "VẼ PHÁC",
+    "STRUCTURES": "KẾT CẤU",
+    "SURFACING": "DỰNG BỀ MẶT",
+    "Sketching": "Vẽ phác",
+    "Structures": "Kết cấu",
+    "Surfacing": "Dựng bề mặt"
+  },
+  "zh": {
+    "INSPECTION": "检查",
+    "Inspection": "检查",
+    "PARTS": "零件",
+    "SKETCHING": "草图绘制",
+    "STRUCTURES": "结构",
+    "SURFACING": "曲面造型",
+    "Sketching": "草图绘制",
+    "Structures": "结构",
+    "Surfacing": "曲面造型"
+  },
+  "fr": {
+    "INSPECTION": "INSPECTION",
+    "Inspection": "Inspection",
+    "PARTS": "PIÈCES",
+    "SKETCHING": "ESQUISSE",
+    "STRUCTURES": "STRUCTURES",
+    "SURFACING": "SURFACES",
+    "Sketching": "Esquisse",
+    "Structures": "Structures",
+    "Surfacing": "Surfaces"
+  }
+}

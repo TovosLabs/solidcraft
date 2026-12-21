@@ -1060,7 +1060,8 @@ mod tests {
         let ja = solidcraft_ui_text::Locale::for_language("ja");
         let name = ja.text("cmd.sketch_rectangle_center");
         assert_ne!(name, "Center Rectangle");
-        let place = Some((ja.label("SKETCH"), ja.label("CREATE")));
+        // SKETCH reads Sketching on the ribbon (#59).
+        let place = Some((ja.label("SKETCHING"), ja.label("CREATE")));
         for query in [name, "長方形", "center rect", "sketch.rectangle.center"] {
             let rows = search(&app, query);
             let row = rows.iter().find(|r| r.0 == "sketch.rectangle.center").unwrap_or_else(|| panic!("{query:?} doesn't find it"));
@@ -1073,6 +1074,8 @@ mod tests {
         {
             let c = solidcraft_engine_app::find_command(id).unwrap();
             let label = ja.label(c.label);
+            // The place reads the tab's ribbon name, such as Parts for MODEL (#59).
+            let tab = crate::workspace::tab_label(tab);
             let place = Some((ja.label(tab), ja.label(panel)));
             for query in [label, c.label, id, ja.label(tab), tab, ja.label(panel), panel] {
                 let rows = search(&app, query);
@@ -1083,7 +1086,7 @@ mod tests {
         // English is unchanged.
         drop(_ja);
         let row = search(&app, "center rect").into_iter().find(|r| r.0 == "sketch.rectangle.center").unwrap();
-        assert_eq!((row.1, row.3), ("Center Rectangle", Some(("SKETCH", "CREATE"))));
+        assert_eq!((row.1, row.3), ("Center Rectangle", Some(("SKETCHING", "CREATE"))));
     }
 
     #[test]

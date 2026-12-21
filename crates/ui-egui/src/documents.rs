@@ -9536,10 +9536,10 @@ mod tests {
             assert_eq!(a.ui.tab, tab, "design {i}");
         }
         // A tab changed after a switch is the one remembered next time.
-        a.ui.tab = "VIEW".into();
+        a.ui.tab = "SHEET METAL".into();
         switch(&mut a, 0);
         switch(&mut a, 1);
-        assert_eq!(a.ui.tab, "VIEW");
+        assert_eq!(a.ui.tab, "SHEET METAL");
     }
 
     /// A remembered tab hidden from the toolbar since falls back to MODEL, as a hidden tab does.

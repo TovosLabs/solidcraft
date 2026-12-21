@@ -469,8 +469,8 @@ mod tests {
         let app = crate::SolveApp::new(Default::default(), Default::default());
         let (_, entries) = super::pen_job_entries(&app, false);
         let label = |value: &str| entries.iter().find(|(v, _)| v == value).map(|(_, label)| label.as_str());
-        assert_eq!(label("cmd:sketch.fillet"), Some("Fillet (SKETCH › MODIFY)"));
-        assert_eq!(label("cmd:solid.fillet"), Some("Fillet (MODEL › MODIFY)"));
+        assert_eq!(label("cmd:sketch.fillet"), Some("Fillet (SKETCHING › MODIFY)"));
+        assert_eq!(label("cmd:solid.fillet"), Some("Fillet (PARTS › MODIFY)"));
     }
 
     #[test]
