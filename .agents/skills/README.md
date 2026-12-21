@@ -8,6 +8,7 @@ These are not built into the app. The skills for agents that model through Solid
 
 | Skill | Loads when the agent |
 |---|---|
+| [`tovos-collaboration`](tovos-collaboration/SKILL.md) | every TovosLabs fork task; ownership, claim and review |
 | [`solidcraft-contributing`](solidcraft-contributing/SKILL.md) | helps someone set up a fork, choose and claim an issue, and submit a contribution for review; the rules every PR follows |
 | [`solidcraft-file-pr`](solidcraft-file-pr/SKILL.md) | opens or updates a pull request: the title, the body, the template lines the checks read, screenshots for UI changes |
 | [`solidcraft-babysit-pr`](solidcraft-babysit-pr/SKILL.md) | has pushed a pull request: the local check, waiting for CI and the review bot, reading results, fixing real findings |

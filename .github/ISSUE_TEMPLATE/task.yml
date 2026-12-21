@@ -1,0 +1,63 @@
+name: Task
+description: One pull request's worth of work an agent can build from this issue alone
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: One or two sentences on the outcome.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Related public design guidance, issue, and code. Do not include private project information.
+      value: |
+        - Epic: #
+        - Spec:
+        - Related code:
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Each one checkable by a test or a command.
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: tests
+    attributes:
+      label: Test plan
+      description: Exact commands that run on Windows and in CI.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      value: |
+        In:
+        Out:
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints
+  - type: input
+    id: deps
+    attributes:
+      label: Dependencies
+      placeholder: "Blocked by #"
+  - type: dropdown
+    id: size
+    attributes:
+      label: Size
+      options: ["S (under 2 hours)", "M (half a day)", "L (a day)"]
+    validations:
+      required: true

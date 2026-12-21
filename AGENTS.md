@@ -1,16 +1,16 @@
 # SolidCraft: instructions for agents
 
-SolidCraft: clean-room Rust parametric CAD. Hard rules and skill router. Humans: CONTRIBUTING.md.
+Clean-room Rust CAD. Fork work must first read `.agents/skills/tovos-collaboration/SKILL.md`; it governs collaboration.
 
 ## Start here
-Work: ROADMAP.md, CONTRIBUTING.md ("Where help is wanted most"), `help wanted`, `good first issue`, `needs-triage`. Architecture: `docs/architecture.md`.
+Upstream work: ROADMAP.md, CONTRIBUTING.md, `help wanted`, `good first issue`, `needs-triage`. Architecture: `docs/architecture.md`.
 
 ## Hard rules (what enforces each)
 - Title-bar items, new modes, non-kit UI, gamed checks: never accepted; ask the owner first: `.agents/skills/solidcraft-contributing/SKILL.md`.
 - Platform integrations need maintainer approval: `.agents/skills/solidcraft-packaging/SKILL.md`.
 - Never copy other products' code, icons, text or templates; never drive or take data from commercial CAD. `.agents/skills/solidcraft-ground-rules/SKILL.md`.
 - No GPL/LGPL/AGPL code, not even reading it (OpenCASCADE, FreeCAD, SolveSpace, CadQuery, LibreCAD, QCAD): `cargo xtask licences --check`.
-- Original/openly licensed assets only, with ATTRIBUTION.md rows; read `assets/AGENTS.md` before icon work: `cargo xtask assets`, `cargo xtask icons`.
+- Openly licensed/original assets with ATTRIBUTION.md rows; read `assets/AGENTS.md` before icon work: `cargo xtask assets`, `cargo xtask icons`.
 - Never crash: no unwrap/expect/panic/unsafe outside tests; errors use `Result`; input is hostile: clippy `-D warnings`, `hostile_params_never_panic`.
 - Model decisions (operations, bodies, face/edge picks and names, depths, nearness) use exact geometry; meshes only for display, export, previews, mesh bodies (`xtask/mesh-decisions/` only shrinks): `cargo xtask mesh-decisions`.
 - Everything is a command; programmatic calls never open dialogs: `.agents/skills/solidcraft-commands/SKILL.md`.
@@ -19,21 +19,22 @@ Work: ROADMAP.md, CONTRIBUTING.md ("Where help is wanted most"), `help wanted`, 
 - One outer UI container, one camera path (`navigation::handle`), colours from theme tokens: `cargo xtask ui-containers`.
 - Rust-only app code; builds for wasm: `cargo xtask wasm`, `cargo xtask web-offline-test`.
 - Name: SolidCraft; old name: `docs/compatibility.md`.
-- Sort message catalogs, `mod` lines and languages: `cargo xtask lists`. No generated-file edits (`docs/features.md`, `THIRD-PARTY-LICENSES.txt`).
+- Sort catalogs, `mod` lines and languages: `cargo xtask lists`. No generated-file edits (`docs/features.md`, `THIRD-PARTY-LICENSES.txt`).
 - One new file per design-format change in `crates/doc/src/format/pending/`: `scripts/test-format-pending.sh`.
 - Commands need I/O schemas (soon required; `crates/engine/src/schema/unconverted.txt` only shrinks): `.agents/skills/solidcraft-commands/SKILL.md`.
 - New UI strings go in `assets/locales/pending/<slug>.json`, ATTRIBUTION rows in `attribution/pending/<slug>.md`: `cargo xtask lists`.
 - UX defaults change only after a maintainer talk (legacy value, tool options, `Changes a default:`); "fixes" check settings: `.agents/skills/solidcraft-repro-first/SKILL.md`.
 - Regression tests in existing area files, never per-bug files (#3226).
-- Check open PRs, claim by draft (lowest number wins), one topic, English, newcomer-readable title, own screenshots for visible UI/model changes: `.agents/skills/solidcraft-contributing/SKILL.md`.
+- Upstream claims by draft (lowest number wins); one topic, English, clear title, own visible-change screenshots: `.agents/skills/solidcraft-contributing/SKILL.md`.
 - Before pushing: `cargo xtask ci`, which runs what your change needs. `cargo xtask skills` checks router and both skill folders.
 
-## Skills: read the one for your task
+## Skills: read for your task
 Dev: `.agents/skills/` (`.claude/skills` symlink; Windows: Developer Mode, `git config core.symlinks true`). MCP: `skills/`.
 
 | Skill | When |
 |---|---|
-| `.agents/skills/solidcraft-contributing/SKILL.md` | a feature, a fork, a claim, every PR's rules |
+| `.agents/skills/tovos-collaboration/SKILL.md` | every TovosLabs fork task |
+| `.agents/skills/solidcraft-contributing/SKILL.md` | contribution rules |
 | `.agents/skills/solidcraft-file-pr/SKILL.md` | opening a PR |
 | `.agents/skills/solidcraft-babysit-pr/SKILL.md` | after a push: CI, review |
 | `.agents/skills/solidcraft-full-stop/SKILL.md` | a change end to end |

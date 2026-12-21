@@ -1,0 +1,21 @@
+name: Spike
+description: A time-boxed question to answer, ending in a short write-up
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+    validations:
+      required: true
+  - type: input
+    id: timebox
+    attributes:
+      label: Time box
+      placeholder: "e.g. 1 day"
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      value: "A comment on the issue with the answer, evidence, and a recommendation. Record lasting design decisions in the decision records."
