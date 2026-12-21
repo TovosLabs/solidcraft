@@ -47,7 +47,8 @@ impl Default for AppearanceSettings {
     fn default() -> Self {
         Self {
             color_vision: ColorVision::Off,
-            theme: "dark".into(),
+            // SolidCraft's default theme file (Tovos); a host without it falls back to Dark.
+            theme: "tovos".into(),
             theme_day: "light".into(),
             theme_night: "dark".into(),
             ui_font: String::new(),

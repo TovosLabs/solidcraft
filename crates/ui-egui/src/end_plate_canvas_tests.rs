@@ -1932,8 +1932,9 @@ fn end_plate_mating_side_draws_the_end_plate_dashed() {
 /// only, in the mating face's ink; the hatching and scan lines stay on the Mating Surface side.
 #[test]
 fn end_plate_side_draws_the_mating_members_outline() {
-    let t = Tokens::get();
     let mut h = crate::scenario::Harness::new();
+    // After the harness, which applies the default theme.
+    let t = Tokens::get();
     let mut p = params();
     crate::dialogs_end_plate::set_mating(&mut p, true);
     let mut k = EndPlate { params: p, inspect: Some(mating_inspect()), ..EndPlate::default() };
@@ -1963,8 +1964,9 @@ fn end_plate_side_draws_the_mating_members_outline() {
 /// The member outlines the Edit Plate window's sketch of `k` paints: closed 2-wide paths in the
 /// mating face's ink.
 fn member_outlines(k: &mut EndPlate) -> usize {
-    let t = Tokens::get();
     let mut h = crate::scenario::Harness::new();
+    // After the harness, which applies the default theme.
+    let t = Tokens::get();
     let ctx = egui::Context::default();
     let mut out = ctx.run_ui(egui::RawInput::default(), |ui| sketch(&mut h.app, ui, k, egui::vec2(400.0, 400.0)));
     out.textures_delta.clear();

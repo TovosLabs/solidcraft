@@ -136,7 +136,7 @@ fn fields_are_the_keys_the_settings_are_stored_under() {
 #[test]
 fn the_defaults_are_the_settings_a_fresh_install_starts_from() {
     let d = AppearanceSettings::default();
-    assert_eq!((d.theme.as_str(), d.theme_day.as_str(), d.theme_night.as_str()), ("dark", "light", "dark"));
+    assert_eq!((d.theme.as_str(), d.theme_day.as_str(), d.theme_night.as_str()), ("tovos", "light", "dark"));
     assert_eq!(d.ui_font.as_str(), "", "the built-in font");
     assert_eq!(d.color_vision, ColorVision::Off);
     assert_eq!(d.ui_scale, 1.0);

@@ -606,6 +606,11 @@
               <string>tokyo-night</string>
             </value>
           </item>
+          <item displayName="$(string.Theme_tovos)">
+            <value>
+              <string>tovos</string>
+            </value>
+          </item>
         </enum>
       </elements>
     </policy>
@@ -1063,6 +1068,11 @@
           <item displayName="$(string.Theme_tokyo-night)">
             <value>
               <string>tokyo-night</string>
+            </value>
+          </item>
+          <item displayName="$(string.Theme_tovos)">
+            <value>
+              <string>tovos</string>
             </value>
           </item>
         </enum>
