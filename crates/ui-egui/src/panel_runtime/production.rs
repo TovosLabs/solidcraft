@@ -1470,7 +1470,9 @@ fn registry() -> PanelResult<PanelRegistry> {
             },
             max_size: Size { width: MAX_LOGICAL, height: MAX_LOGICAL },
             edge_rule: if assistant { EdgeRule::PinOuter } else { EdgeRule::None },
-            surface: PanelSurface::Translucent,
+            // The Browser floats over the model as frosted glass (Tovos): the model shows
+            // through, blurred, and the tree's text keeps its contrast.
+            surface: if product == Product::Browser { PanelSurface::Frosted } else { PanelSurface::Translucent },
             // The 2D Timeline needs the full width and its own height; a tab beside the Browser cramps it.
             features: PanelFeatures {
                 popout: !library,

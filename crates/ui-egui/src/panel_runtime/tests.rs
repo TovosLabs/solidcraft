@@ -103,6 +103,39 @@ fn panel_surface_contrast_covers_actual_light_dark_and_bundled_high_contrast() {
     }
 }
 
+/// The frosted model tree (#60): clearer than the theme asks of other panels, down to
+/// [`FROSTED_OPACITY`], but never so clear that an ink loses its contrast, docked or floating;
+/// opaque when panels are forced opaque.
+#[test]
+fn frosted_cards_are_as_clear_as_their_inks_allow() {
+    let ctx = egui::Context::default();
+    for dark in [false, true] {
+        let tokens = surface_test_palette(dark);
+        let _scope = solidcraft_theme::scoped_panel_tokens(tokens);
+        for requested in [None, Some(0.3), Some(0.9)] {
+            let style = HostSurfaceStyle::capture(&ctx, false, requested, None);
+            for floating in [false, true] {
+                let appearance = style.appearance(PanelSurface::Frosted, floating);
+                let Some(ContrastOutcome::Readable { effective_background_alpha }) = appearance.contrast else {
+                    panic!("a valid theme keeps its own frosted panel colours")
+                };
+                let asked = requested.map_or(FROSTED_OPACITY, |alpha| alpha.min(FROSTED_OPACITY));
+                assert!(effective_background_alpha >= asked, "dark={dark}, {requested:?}, floating={floating}");
+                assert!(solidcraft_theme::panel_surface_readable(appearance.fill, style.palette(appearance)));
+                if appearance.fill.a() > (asked * 255.0).ceil() as u8 {
+                    let [r, g, b, alpha] = appearance.fill.to_srgba_unmultiplied();
+                    let clearer = egui::Color32::from_rgba_unmultiplied(r, g, b, alpha - 1);
+                    assert!(!solidcraft_theme::panel_surface_readable(clearer, &tokens), "the clearest readable fill");
+                }
+            }
+        }
+        let forced = HostSurfaceStyle::capture(&ctx, true, None, None);
+        for floating in [false, true] {
+            assert_eq!(forced.appearance(PanelSurface::Frosted, floating).fill.a(), 255);
+        }
+    }
+}
+
 #[test]
 fn captured_panel_surfaces_protect_all_inks_at_requested_translucencies() {
     let ctx = egui::Context::default();
@@ -15428,7 +15461,9 @@ fn production_browser_and_history_mount_existing_content_once_and_preserve_combi
         let h = production_content_harness(combined, false);
         let frame = h.app.universal_panel_frame().expect("real content uses the shared host");
         for card in &frame.layout.sections {
-            assert_eq!(card.surface, PanelSurface::Translucent, "production panels follow the ribbon in every in-workspace zone");
+            // The model tree is frosted glass (#60); the other panels follow the ribbon.
+            let expected = if card.instance == id("browser") { PanelSurface::Frosted } else { PanelSurface::Translucent };
+            assert_eq!(card.surface, expected, "{:?} in every in-workspace zone", card.instance);
         }
         assert!(frame.layout.sections.iter().any(|card| card.instance == id("browser")));
         assert_eq!(frame.layout.sections.iter().any(|card| card.instance == id("history")), !combined);

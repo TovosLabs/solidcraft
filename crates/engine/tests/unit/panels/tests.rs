@@ -1071,6 +1071,17 @@ fn surface_precedence_and_truthful_contrast_fallback_have_wire_contracts() {
     let mut opaque = spec.clone();
     opaque.surface = PanelSurface::Opaque;
     assert_eq!(group_surface(Zone::Left, [&spec, &opaque]), PanelSurface::Opaque);
+    // A card is frosted only when every tab in it is (#60); beside a translucent tab it is
+    // translucent, and beside an opaque one opaque.
+    let mut frosted = spec.clone();
+    frosted.surface = PanelSurface::Frosted;
+    for zone in [Zone::Left, Zone::Right, Zone::Floating, Zone::Bottom] {
+        assert_eq!(group_surface(zone, [&frosted]), PanelSurface::Frosted);
+        assert_eq!(group_surface(zone, [&frosted, &frosted]), PanelSurface::Frosted);
+        assert_eq!(group_surface(zone, [&frosted, &spec]), PanelSurface::Translucent);
+        assert_eq!(group_surface(zone, [&spec, &frosted]), PanelSurface::Translucent);
+        assert_eq!(group_surface(zone, [&frosted, &opaque]), PanelSurface::Opaque);
+    }
     let mut follow = spec.clone();
     follow.surface = PanelSurface::FollowZone;
     follow.text_heavy = false;
