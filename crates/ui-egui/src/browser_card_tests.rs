@@ -721,12 +721,18 @@ fn compact_browser_holding_the_history_fills_the_window_height() {
 }
 
 /// The selected row takes the theme's selection fill, as the model does (#60), and keeps its
-/// workspace tab's ink.
+/// workspace tab's ink where that reads on the fill; where it doesn't, as on the 1-bit themes,
+/// the label takes the theme's selected ink.
 #[test]
-fn selected_row_paints_the_selection_fill_and_tab_accent_text_in_both_layouts() {
+fn selected_row_paints_the_selection_fill_and_a_readable_label_in_both_layouts() {
+    crate::test_support::host_data();
     let previous = solidcraft_theme::is_dark();
-    for dark in [false, true] {
+    let one_bit = |id: &str| crate::theme_files::resolve(crate::theme_files::find(id, &[]).unwrap());
+    let themes =
+        [("Light", None, false), ("Dark", None, true), ("1-bit", Some(one_bit("1-bit")), false), ("1-bit-dark", Some(one_bit("1-bit-dark")), true)];
+    for (theme, tokens, dark) in themes {
         solidcraft_theme::set_dark(dark);
+        let _restore = tokens.map(solidcraft_theme::scoped_tokens);
         for mode in [LayoutMode::Floating, LayoutMode::Docked] {
             for tab in ["MODEL", "SKETCH", "SURFACE", "MESH", "FORM", "SHEET METAL", "RENDER"] {
                 let ctx = crate::fonts::test_context();
@@ -734,7 +740,11 @@ fn selected_row_paints_the_selection_fill_and_tab_accent_text_in_both_layouts() 
                 app.ui.layout = mode;
                 app.ui.tab = tab.into();
                 app.publish_tab_accent(&ctx);
-                let accent = crate::workspace::tab_accent(&Tokens::get(), tab);
+                let t = Tokens::get();
+                let accent = crate::workspace::tab_accent(&t, tab);
+                let readable = solidcraft_theme::contrast_ratio(accent.ink, t.selected_bg) >= 4.5;
+                let ink = if readable { accent.ink } else { t.selected_ink };
+                assert!(solidcraft_theme::contrast_ratio(ink, t.selected_bg) >= 4.5, "{theme} {tab}: {ink:?} on {:?}", t.selected_bg);
                 let mut row_rect = Rect::NOTHING;
                 let out = crate::test_support::frame(&ctx, egui::RawInput::default(), |ui| {
                     let row = Row { selected: true, label: "Selected body", dim: true, color: Some(Tokens::get().error), ..Default::default() };
@@ -742,12 +752,14 @@ fn selected_row_paints_the_selection_fill_and_tab_accent_text_in_both_layouts() 
                 });
                 assert_eq!(row_rect.height(), 26.0);
                 assert!(
-                    out.shapes.iter().any(|s| matches!(&s.shape, egui::Shape::Rect(r) if r.rect == row_rect && r.fill == Tokens::get().selected_bg))
+                    out.shapes.iter().any(|s| matches!(&s.shape, egui::Shape::Rect(r) if r.rect == row_rect && r.fill == t.selected_bg)),
+                    "{theme} {tab}: selection fill"
                 );
                 assert!(
                     out.shapes
                         .iter()
-                        .any(|s| matches!(&s.shape, egui::Shape::Text(t) if t.galley.text() == "Selected body" && t.fallback_color == accent.ink))
+                        .any(|s| matches!(&s.shape, egui::Shape::Text(text) if text.galley.text() == "Selected body" && text.fallback_color == ink)),
+                    "{theme} {tab}: label ink"
                 );
             }
         }

@@ -525,7 +525,7 @@ pub(crate) fn tree_row_with_badges(
         x += if row.compact { t.space_14 + t.space_6 } else { t.space_16 };
     }
     let col = if row.selected {
-        solidcraft_theme::TabAccent::current(ui.ctx()).ink
+        selected_label_ink(&t, solidcraft_theme::TabAccent::current(ui.ctx()).ink)
     } else {
         row.color.unwrap_or(if row.dim { t.text_dim } else { t.text })
     };
@@ -751,4 +751,9 @@ pub fn tree_header(ui: &mut egui::Ui, title: &str, lens: &mut usize, labels: &[&
     super::text::paint_text(ui, title_rect, title, crate::type_face::semibold(t.font_heading), t.text, false);
     t.secondary_hline(ui.painter(), band.x_range(), band.bottom(), t.dialog_rule);
     response.clicked()
+}
+/// The selected row's label: the tab's accent ink where it reads on the selection fill (4.5:1),
+/// else the theme's selected ink, which every theme keeps readable there (1-bit themes, #60).
+fn selected_label_ink(t: &Tokens, tab_ink: Color32) -> Color32 {
+    if solidcraft_theme::contrast_ratio(tab_ink, t.selected_bg) >= 4.5 { tab_ink } else { t.selected_ink }
 }
