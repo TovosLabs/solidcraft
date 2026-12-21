@@ -337,16 +337,18 @@ pub(crate) fn tree_row_with_badges(
     let mut out = RowResp { rect: Some(r), row_id: Some(id), hovered: resp.hovered() || dragged_over, ..Default::default() };
     let cy = r.top() + row_height / 2.0;
     if row.selected {
-        ui.painter().rect_filled(r, if row.compact { 0 } else { t.radius_sm.saturating_sub(1) }, solidcraft_theme::TabAccent::current(ui.ctx()).soft);
+        // The theme's selection fill, the same as a selected row anywhere else (Tovos: teal).
+        ui.painter().rect_filled(r, if row.compact { 0 } else { t.radius_sm.saturating_sub(1) }, t.selected_bg);
     } else if resp.hovered() || row.mark == Mark::Here {
         ui.painter().rect_filled(r, t.radius_sm.saturating_sub(1), t.hover);
     }
     // A lit item (selected, or under the pointer in the 3D view): a bar down the left of its row,
-    // and a fainter, thinner one on each row leading to it, so the bars trace its branch.
+    // and a fainter, thinner one on each row leading to it, so the bars trace its branch. It takes
+    // the 3D view's selection colour, so the tree and the model mark the same thing alike.
     let bar = match if row.compact { Mark::None } else { row.mark } {
         Mark::None => None,
-        Mark::Branch => Some((2.0, t.accent.gamma_multiply(0.4))),
-        Mark::Here => Some((3.0, t.accent)),
+        Mark::Branch => Some((2.0, t.sel_edge.gamma_multiply(0.4))),
+        Mark::Here => Some((3.0, t.sel_edge)),
     };
     if let Some((w, colour)) = bar {
         ui.painter().rect_filled(Rect::from_min_size(r.left_top() + vec2(0.0, t.space_2), vec2(w, r.height() - 4.0)), t.radius_sm / 4, colour);

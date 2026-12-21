@@ -946,10 +946,12 @@ impl ContrastOutcome {
     }
 }
 
-/// Shared surface precedence: Opaque wins, then explicit Translucent, then zone
+/// Shared surface precedence: Opaque wins, then Frosted when every tab asks for it, then
+/// explicit Translucent (a Frosted tab beside others counts as Translucent), then zone
 /// default (bottom/native opaque, sides/free translucent). No colour implementation.
 pub fn group_surface<'a>(zone: Zone, specs: impl IntoIterator<Item = &'a PanelSpec>) -> PanelSurface {
     let mut translucent = false;
+    let mut frosted = true;
     let mut text_heavy = false;
     let mut count = 0;
     for spec in specs {
@@ -958,9 +960,12 @@ pub fn group_surface<'a>(zone: Zone, specs: impl IntoIterator<Item = &'a PanelSp
         if spec.surface == PanelSurface::Opaque {
             return PanelSurface::Opaque;
         }
-        translucent |= spec.surface == PanelSurface::Translucent;
+        translucent |= matches!(spec.surface, PanelSurface::Translucent | PanelSurface::Frosted);
+        frosted &= spec.surface == PanelSurface::Frosted;
     }
-    if translucent {
+    if frosted && count > 0 {
+        PanelSurface::Frosted
+    } else if translucent {
         PanelSurface::Translucent
     } else if matches!(zone, Zone::Bottom | Zone::Window) || (count > 1 && text_heavy) {
         PanelSurface::Opaque

@@ -147,6 +147,9 @@ pub enum PanelSurface {
     FollowZone,
     Opaque,
     Translucent,
+    /// A see-through card with the view blurred behind it where the window can blur (frosted
+    /// glass), docked or floating, never so clear that its text loses contrast.
+    Frosted,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]

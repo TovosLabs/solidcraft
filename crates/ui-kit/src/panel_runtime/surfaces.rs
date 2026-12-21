@@ -26,7 +26,12 @@ pub struct HostSurfaceStyle {
     opaque: HostSurfaceAppearance,
     docked: HostSurfaceAppearance,
     floating: HostSurfaceAppearance,
+    frosted: HostSurfaceAppearance,
 }
+
+/// How much of a floating frosted card's fill shows (0 to 1). The readability floor
+/// (`panel_surface_fill`) raises it wherever the card's inks would miss their contrast.
+pub const FROSTED_OPACITY: f32 = 0.55;
 
 impl HostSurfaceStyle {
     /// `requested_opacity` is normalized opacity, not translucency or percent. None
@@ -66,6 +71,14 @@ impl HostSurfaceStyle {
         let opaque = resolve(raw_fills[0], true);
         let docked = resolve(raw_fills[0], false);
         let floating = resolve(raw_fills[1], false);
+        let frosted = if invalid {
+            fallback_appearance(&fallback, ContrastFailure::InvalidTokens)
+        } else if force_opaque {
+            opaque.clone()
+        } else {
+            let requested = requested_opacity.map_or(FROSTED_OPACITY, |alpha| alpha.min(FROSTED_OPACITY));
+            resolve_appearance(raw_fills[1], &readable, &fallback, requested)
+        };
         Self {
             authored: Arc::new(authored),
             readable: Arc::new(readable),
@@ -77,12 +90,16 @@ impl HostSurfaceStyle {
             opaque,
             docked,
             floating,
+            frosted,
         }
     }
 
     pub fn appearance(&self, surface: PanelSurface, floating: bool) -> &HostSurfaceAppearance {
         if surface == PanelSurface::Opaque || self.force_opaque {
             &self.opaque
+        } else if surface == PanelSurface::Frosted {
+            // Docked in a zone or floating, a frosted card sits over the model either way.
+            &self.frosted
         } else if floating {
             &self.floating
         } else {
