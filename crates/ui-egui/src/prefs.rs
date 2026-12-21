@@ -7058,7 +7058,7 @@ mod tests {
         // On one line, even at the smallest text size, the label is wider than the page, so it
         // can stay inside only by wrapping. (Row heights do not show it: in Archivo two lines
         // fit a row's least height.)
-        let label = solidcraft_ui_text::tr("settings.cadmpeg_import");
+        let label = tr!("settings.cadmpeg_import");
         let font = egui::FontId::proportional(solidcraft_theme::Tokens::get().font_small);
         let one_line = h.ctx.fonts_mut(|f| f.layout_no_wrap(label.to_owned(), font, egui::Color32::WHITE).size().x);
         assert!(one_line > page.width(), "the label needs wrapping here: {one_line} on one line, the page is {page:?}");
