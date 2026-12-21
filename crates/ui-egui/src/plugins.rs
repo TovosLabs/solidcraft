@@ -2808,6 +2808,8 @@ mod tests {
     #[test]
     fn choosing_a_theme_leaves_plugin_effects_on() {
         let mut h = appearance(true, |p| {
+            // From Dark, so Light and Dark sit at the start of the theme strip, in view.
+            p.theme = "dark".into();
             p.panel_shader = "test-glass/frost".into();
             p.background_shader = "test-glass/sky".into();
             p.tint_shader = "test-glass/amber".into();

@@ -497,6 +497,7 @@ The change applies the next time SolidCraft starts.</string>
       <string id="Theme_solarized-light">Solarized Light</string>
       <string id="Theme_solidcraft-95">SolidCraft 95</string>
       <string id="Theme_tokyo-night">Tokyo Night</string>
+      <string id="Theme_tovos">Tovos</string>
       <string id="LogFolder">Log folder</string>
       <string id="LogFolder_Explain">The folder SolidCraft writes its log in: solidcraft.log, and the run before's solidcraft.previous.log. The log has every command and how it went and every message shown, and a problem report attaches its end.
 

@@ -20064,6 +20064,9 @@ mod tests {
             return;
         }
         let mut h = crate::scenario::Harness::new();
+        // The built-in Light and Dark, which `ui.dark` switches between; the default theme is a file.
+        h.call("ui.prefs", json!({"theme":"dark"}));
+        h.frames(2);
         h.app.run("solid.box", json!({"length": 40, "width": 30, "height": 20})).unwrap();
         h.app.cam = solidcraft_engine::view::home_camera(&h.app.session).unwrap();
         for dark in [false, true, false] {
@@ -27704,6 +27707,9 @@ mod tests {
             return;
         }
         let mut h = crate::scenario::Harness::new();
+        // The built-in Light theme, whose colours the counts below use.
+        h.call("ui.prefs", json!({"theme":"light"}));
+        h.frames(2);
         h.app.ui.dark = false;
         h.app.run("sketch.create", json!({"plane": "XY"})).unwrap();
         let made = h.app.run("sketch.line", json!({"points": [[-30, -20], [30, 20]]})).unwrap();

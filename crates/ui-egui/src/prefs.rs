@@ -5956,7 +5956,7 @@ mod tests {
         crate::theme_files::add(&mut app.preferences.custom_themes, file).unwrap();
         let entries = theme_picker::entries(&app);
         let state = theme_picker::State { tone: Some(true), high: Some(false), imported: false, ..Default::default() };
-        assert_eq!((state.count(&entries, "tone", false), state.count(&entries, "tone", true)), (8, 15));
+        assert_eq!((state.count(&entries, "tone", false), state.count(&entries, "tone", true)), (9, 15));
         assert_eq!((state.count(&entries, "contrast", false), state.count(&entries, "contrast", true)), (15, 4));
         assert_eq!(state.count(&entries, "imported", true), 0);
         let state = theme_picker::State { high: Some(true), imported: true, ..state };
@@ -7049,15 +7049,20 @@ mod tests {
     fn a_long_label_on_the_general_page_wraps_inside_the_page() {
         let mut h = crate::scenario::Harness::new();
         h.app.home.open = false;
-        h.call("ui.resize", json!({"width":1000,"height":720}));
+        h.call("ui.resize", json!({"width":760,"height":720}));
         open_at(&mut h.app, PAGE_GENERAL);
         h.frames(6);
         reveal_preference(&mut h, "prefs:cadmpeg_import");
         let rect = |handle: &str| crate::scenario::rect_of(handle).unwrap();
-        // "Export STEP and IGES with cadmpeg" below it has a label short enough for one line.
-        let (long, short, page) = (rect("prefs:cadmpeg_import"), rect("prefs:cadmpeg_export"), rect("dialog:page_body"));
+        let (long, page) = (rect("prefs:cadmpeg_import"), rect("dialog:page_body"));
+        // On one line, even at the smallest text size, the label is wider than the page, so it
+        // can stay inside only by wrapping. (Row heights do not show it: in Archivo two lines
+        // fit a row's least height.)
+        let label = solidcraft_ui_text::tr("settings.cadmpeg_import");
+        let font = egui::FontId::proportional(solidcraft_theme::Tokens::get().font_small);
+        let one_line = h.ctx.fonts_mut(|f| f.layout_no_wrap(label.to_owned(), font, egui::Color32::WHITE).size().x);
+        assert!(one_line > page.width(), "the label needs wrapping here: {one_line} on one line, the page is {page:?}");
         assert!(long.left() >= page.left() && long.right() <= page.right() + 0.5, "the label stays inside the page: {long:?} in {page:?}");
-        assert!(long.height() > short.height() + 1.0, "the label takes a second line: {long:?}, one line is {short:?}");
     }
 
     #[test]
@@ -11171,6 +11176,8 @@ mod tests {
     #[test]
     fn tabs_followed_reload_updates_surfaces_without_losing_saved_options() {
         let mut h = crate::scenario::Harness::new();
+        // Start from Dark, so unfollowing the file returns to a known palette.
+        control(&mut h.app, &json!({"theme":"dark"})).unwrap();
         let mut source = crate::theme_files::export_file(&crate::test_support::tab_fixture("dark"));
         let path = h.dir.join("tabs.json");
         std::fs::write(&path, source.to_string()).unwrap();
@@ -11265,6 +11272,11 @@ mod tests {
         assert_eq!(app.preferences.custom_themes[0].colors["panel"], "#112233");
     }
 
+    /// The default theme's (Tovos) panel colour, which Restore Defaults returns to.
+    fn default_theme_panel() -> egui::Color32 {
+        crate::theme_files::resolve(crate::theme_files::find(&Prefs::default().theme, &[]).expect("the default theme is built in")).panel
+    }
+
     #[test]
     fn theme_options_persist_isolate_reset_remove_and_export_definitions() {
         let mut h = crate::scenario::Harness::new();
@@ -11296,7 +11308,7 @@ mod tests {
         control(&mut other, &json!({"open":"Interface", "button":"defaults"})).unwrap();
         assert!(other.preferences.theme_options.is_empty());
         h.frames(2);
-        assert_eq!(Tokens::get().panel, Tokens::dark().panel);
+        assert_eq!(Tokens::get().panel, Tokens::dark().panel, "removing the theme in use falls back to Dark");
         control(
             &mut h.app,
             &json!({"theme_import":option_theme_file("Options A"),"theme_options":{"options-a":{"enabled":true}},"open":"Interface"}),
@@ -11306,7 +11318,7 @@ mod tests {
         control(&mut h.app, &json!({"button":"defaults"})).unwrap();
         h.frames(2);
         assert!(h.app.preferences.theme_options.is_empty());
-        assert_eq!(Tokens::get().panel, Tokens::dark().panel);
+        assert_eq!(Tokens::get().panel, default_theme_panel());
         control(&mut h.app, &json!({"button":"cancel"})).unwrap();
         h.frames(2);
         assert_eq!(Tokens::get().panel, egui::Color32::from_rgb(0xab, 0xcd, 0xef));
@@ -11411,7 +11423,7 @@ mod tests {
         file["base"] = json!("light");
         std::fs::write(&path, file.to_string()).unwrap();
         let out = control(&mut h.app, &json!({"theme_follow":path, "theme_options":{"file-follow-options":{"enabled":true,"amount":8}}})).unwrap();
-        assert_eq!(out["theme"], "dark");
+        assert_eq!(out["theme"], "tovos", "following a file keeps the chosen theme, the default (Tovos) here");
         assert_eq!(out["theme_option_values"]["enabled"], true);
         h.frames(2);
         assert_eq!(Tokens::get().panel, egui::Color32::from_rgb(0xab, 0xcd, 0xef));
@@ -11441,10 +11453,10 @@ mod tests {
         assert!(out["theme_follow_error"].is_string());
         assert_eq!(out["theme_option_values"]["enabled"], true);
         let out = control(&mut h.app, &json!({"theme_follow":""})).unwrap();
-        assert_eq!(out["dark"], true);
-        assert!(active_theme_file(&h.app).is_none());
+        assert_eq!(out["dark"], false, "back to the chosen theme, the default (Tovos, light)");
+        assert_eq!(active_theme_file(&h.app).map(|f| f.id.as_str()), Some("tovos"));
         h.frames(2);
-        assert_eq!(Tokens::get().panel, Tokens::dark().panel);
+        assert_eq!(Tokens::get().panel, default_theme_panel());
         let out = control(&mut h.app, &json!({"theme_follow":path})).unwrap();
         assert_eq!(out["theme_option_values"], json!({"accent": 0.0}), "stopping clears the last good file");
         control(&mut h.app, &json!({"theme_follow":""})).unwrap();
@@ -13078,7 +13090,7 @@ mod tests {
     #[test]
     fn unapplied_changes_are_not_saved_while_the_dialog_is_open() {
         let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
-        assert_eq!(saved_prefs(&app)["preferences"]["theme"], "dark");
+        assert_eq!(saved_prefs(&app)["preferences"]["theme"], "tovos");
         assert_eq!(saved_prefs(&app)["preferences"]["sketch_tab_always"], false);
         // Open the dialog: the snapshot is taken as `show` and the control channel take it.
         app.prefs_window.shell.open = true;
@@ -13088,7 +13100,7 @@ mod tests {
         assert_eq!(app.preferences.theme, "light", "the live app has the change");
         assert!(!app.ui.dark);
         let held = saved_prefs(&app);
-        assert_eq!(held["preferences"]["theme"], "dark", "a change that was not applied must not be saved");
+        assert_eq!(held["preferences"]["theme"], "tovos", "a change that was not applied must not be saved");
         assert_eq!(held["preferences"]["sketch_tab_always"], false);
         assert_eq!(held["dark"], true, "the Light tile's dark flag is not saved either");
         // Apply makes the change the baseline: from now on it is saved.
