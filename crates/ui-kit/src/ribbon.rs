@@ -332,8 +332,10 @@ pub fn label_width(painter: &egui::Painter, text: &str) -> f32 {
 /// A button's width for `label`: its lines wrapped at [`BUTTON_MAX_WIDTH`], or up to
 /// [`BUTTON_WORD_MAX_WIDTH`] for a single word that has nowhere to wrap.
 pub fn button_width(painter: &egui::Painter, label: &str) -> f32 {
-    let widest =
-        label_lines(painter, label, BUTTON_MAX_WIDTH - BUTTON_LABEL_PADDING).iter().map(|line| label_width(painter, line)).fold(0.0_f32, f32::max);
+    let lines = label_lines(painter, label, BUTTON_MAX_WIDTH - BUTTON_LABEL_PADDING);
+    // Measured as the lines are drawn together: centring two lines can make the label a fraction
+    // of a pixel wider than its widest line alone.
+    let widest = lines_galley(painter, &lines, Color32::PLACEHOLDER, false).size().x;
     (widest + BUTTON_LABEL_PADDING).clamp(BUTTON_MIN_WIDTH, button_max_width(label))
 }
 
@@ -439,7 +441,11 @@ pub fn button_galley(painter: &egui::Painter, label: &str, width: f32, color: Co
 }
 
 pub fn button_galley_weight(painter: &egui::Painter, label: &str, width: f32, color: Color32, selected: bool) -> std::sync::Arc<egui::Galley> {
-    let lines = button_lines(painter, label, width);
+    lines_galley(painter, &button_lines(painter, label, width), color, selected)
+}
+
+/// `lines` laid out as a button's label, one under the other and centred.
+fn lines_galley(painter: &egui::Painter, lines: &[String], color: Color32, selected: bool) -> std::sync::Arc<egui::Galley> {
     // Explicit newlines only: egui must never split an oversized word.
     let size = solidcraft_theme::Tokens::get().font_body;
     let mut job = egui::text::LayoutJob::simple(

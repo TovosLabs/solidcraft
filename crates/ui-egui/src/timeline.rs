@@ -4743,7 +4743,8 @@ mod tests {
                 assert_eq!(chips.len(), 2);
                 for (i, chip) in chips.iter().enumerate() {
                     let opacity = if i >= marker_index { 0.42 } else { 1.0 };
-                    let (fill, edge) = if selected == Some(i) { (accent.soft, accent.color) } else { (t.timeline_item, t.border) };
+                    let (fill, edge) =
+                        if selected == Some(i) { (accent.soft, accent.color) } else { (t.timeline_item, t.tertiary_border(t.border).color) };
                     assert_eq!(chip.fill, fill.gamma_multiply(opacity), "marker={marker_position:?}, selected={selected:?}, chip={i}");
                     assert_eq!(chip.stroke.color, edge.gamma_multiply(opacity));
                     let dot_center = egui::pos2(chip.rect.center().x, chip.rect.bottom() + t.space_3);
