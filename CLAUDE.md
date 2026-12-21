@@ -1,3 +1,3 @@
 @AGENTS.md
 
-The agent instructions for this repo live in AGENTS.md; edit that file only.
+Follow its required fork collaboration skill and the upstream engineering guidance.

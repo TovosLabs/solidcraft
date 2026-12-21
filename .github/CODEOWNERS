@@ -1,8 +1,24 @@
-# Code owners: a pull request that changes these paths needs an approving review from an owner
-# listed here when the branch ruleset requires review from Code Owners. Later lines take
-# precedence over earlier ones.
-
-# The vendored SolidCore kernel, owned as in SolidCore's own CODEOWNERS
-# (solidcore/.github/CODEOWNERS, which GitHub reads only at a repository's root).
-# The team (jyviko and bherbruck) assigns one of them per pull request, so either one approves.
-/solidcore/ @tangency-labs/solidcore-owners
+# TovosLabs human-owned paths. Cody reviews and merges changes to these paths.
+# The vendored SolidCore project retains its upstream ownership in its own repository.
+/solidcore/ @CodySalyer
+/crates/kernel/ @CodySalyer
+/crates/kernel-api/ @CodySalyer
+/crates/kernel-solidcore/ @CodySalyer
+/crates/smlib/ @CodySalyer
+/crates/geom/ @CodySalyer
+/crates/math/ @CodySalyer
+/crates/doc/ @CodySalyer
+/crates/format/ @CodySalyer
+/crates/io/ @CodySalyer
+/crates/exchange/ @CodySalyer
+/docs/formats/ @CodySalyer
+/docs/compatibility.md @CodySalyer
+/docs/specs/ @CodySalyer
+/docs/decisions/ @CodySalyer
+/.github/workflows/ @CodySalyer
+/.github/ISSUE_TEMPLATE/ @CodySalyer
+/.github/pull_request_template.md @CodySalyer
+/.github/CODEOWNERS @CodySalyer
+/AGENTS.md @CodySalyer
+/CLAUDE.md @CodySalyer
+/.agents/skills/tovos-collaboration/ @CodySalyer

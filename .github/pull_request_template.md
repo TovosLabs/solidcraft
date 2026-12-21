@@ -1,5 +1,7 @@
 <!-- Title: which part of the app changes and what a user now sees or can do, clear to someone who hasn't seen your chat, the issue or the code. -->
 
+<!-- Closing reference: Closes #<issue> (or Closes owner/repository#<issue> for a task in another repository). Keep private details in the designated issue tracker. -->
+
 ## Change
 
 Start with what this is, in plain words someone new to the project would understand: what it does and who it's for. Don't assume anyone knows the name of your tool, project or feature. Then describe the problem and resulting behavior. Link the issue when applicable.
@@ -18,6 +20,15 @@ Test change: <reason> -->
 ## Validation
 
 What did you run, and what were the results? Include expected and measured values for geometry changes.
+
+## Acceptance criteria
+
+<!-- Copy public-safe acceptance criteria or refer to the designated issue. Tick only those verified. -->
+- [ ]
+
+## Review handoff
+
+<!-- Identify the implementing agent, tests the reviewer must rerun, and whether CODEOWNERS or another human-owned area requires Cody to merge. -->
 
 ## Screenshots of the behavior (when observable)
 
