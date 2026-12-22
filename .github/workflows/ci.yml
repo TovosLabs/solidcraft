@@ -125,6 +125,9 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
+  # The fork's free Ubuntu runner needs a tighter resource budget than the
+  # Blacksmith build hosts and has no persistent target disk.
+  SOLIDCRAFT_CI_STANDARD_RUNNER: ${{ vars.CI_RUNNER == 'ubuntu-24.04' }}
   # The build jobs keep their target/ on a Blacksmith sticky disk, one per job:
   # <repository>-target-<job>-<this>. Main writes them (a warm build after every push, see
   # `warm`); every other run mounts a clone of main's latest and never writes back.
@@ -864,7 +867,7 @@ jobs:
     # `warm` too: main keeps its target/ disk current for the pull requests that run it.
     if: needs.changes.outputs.quick == 'true' || needs.changes.outputs.warm == 'true'
     runs-on: ${{ vars.CI_RUNNER || 'blacksmith-8vcpu-ubuntu-2404' }}
-    timeout-minutes: ${{ vars.CI_RUNNER && 90 || 30 }}
+    timeout-minutes: ${{ vars.CI_RUNNER == 'ubuntu-24.04' && 180 || (vars.CI_RUNNER && 90 || 30) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/merge-main
@@ -889,7 +892,7 @@ jobs:
           cache-targets: "false"
           save-if: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' }}
       - name: Cargo check
-        run: cargo check --workspace --all-targets --locked
+        run: bash scripts/ci/with-resource-monitor.sh cargo check --workspace --all-targets --locked
       - name: Seal the build directory
         if: success() && github.ref == 'refs/heads/main'
         run: python3 -I scripts/ci/warm_target.py seal --target target
@@ -900,10 +903,13 @@ jobs:
     needs: changes
     if: github.event_name == 'pull_request' && (needs.changes.outputs.native == 'true' || needs.changes.outputs.warm == 'true')
     runs-on: ${{ vars.CI_RUNNER || 'blacksmith-16vcpu-ubuntu-2404' }}
-    timeout-minutes: ${{ vars.CI_RUNNER && 90 || 40 }}
+    timeout-minutes: ${{ vars.CI_RUNNER == 'ubuntu-24.04' && 180 || (vars.CI_RUNNER && 90 || 40) }}
     steps: &clippy-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/merge-main
+      - name: Size parallel compiles to the job's memory
+        if: vars.CI_RUNNER == 'ubuntu-24.04'
+        run: scripts/ci/build-jobs.sh
       - uses: dtolnay/rust-toolchain@1.99.1
         with:
           components: clippy
@@ -939,7 +945,7 @@ jobs:
           if [ "$FULL" != true ] && [ "$WARM_DISK" != true ] && [ "$GITHUB_REF" != refs/heads/main ]; then
             scope=(); for p in $PACKAGES; do scope+=(-p "$p"); done
           fi
-          cargo clippy "${scope[@]}" --all-targets --profile ci --locked -- -D warnings
+          bash scripts/ci/with-resource-monitor.sh cargo clippy "${scope[@]}" --all-targets --profile ci --locked -- -D warnings
       # docs/design/kernel-layer.md §3, the acceptance test: `cargo xtask kernel-stub` builds every
       # composition root with the stub kernel and without solidcore, and checks that the tests of
       # the crates between them and the router reach no solidcore crate without their defaults. The
@@ -951,8 +957,8 @@ jobs:
       # (40, was 30) allows for.
       - name: Stub kernel build
         run: |
-          cargo xtask kernel-stub
-          cargo check -p solidcraft-kernel -p solidcraft-exchange -p solidcraft-cli -p solidcraft -p solidcraft-engine \
+          bash scripts/ci/with-resource-monitor.sh cargo xtask kernel-stub
+          bash scripts/ci/with-resource-monitor.sh cargo check -p solidcraft-kernel -p solidcraft-exchange -p solidcraft-cli -p solidcraft -p solidcraft-engine \
             -p solidcraft-doc -p solidcraft-io -p solidcraft-ui-egui \
             --no-default-features --features solidcraft-cli/kernel-stub,solidcraft/kernel-stub --tests --locked
       - name: Seal the build directory
@@ -964,7 +970,7 @@ jobs:
     needs: changes
     if: github.event_name != 'pull_request' && (needs.changes.outputs.native == 'true' || needs.changes.outputs.warm == 'true')
     runs-on: ${{ vars.CI_RUNNER || 'blacksmith-16vcpu-ubuntu-2404' }}
-    timeout-minutes: ${{ vars.CI_RUNNER && 90 || 40 }}
+    timeout-minutes: ${{ vars.CI_RUNNER == 'ubuntu-24.04' && 180 || (vars.CI_RUNNER && 90 || 40) }}
     steps: *clippy-steps
 
   shared-crates:
@@ -1012,12 +1018,12 @@ jobs:
     if: ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.native == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
     runs-on: ${{ vars.CI_RUNNER || 'blacksmith-16vcpu-ubuntu-2404' }}
     # Fork builds start from main's cache, read-only; give them room to finish and upload.
-    timeout-minutes: ${{ vars.CI_RUNNER && 180 || ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && 60 || 45) }}
+    timeout-minutes: ${{ vars.CI_RUNNER == 'ubuntu-24.04' && 300 || (vars.CI_RUNNER && 180 || ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && 60 || 45)) }}
     env:
       CARGO_INCREMENTAL: "0"
       RUSTC_WRAPPER: sccache
       SCCACHE_DIR: /home/runner/.cache/sccache
-      SCCACHE_CACHE_SIZE: 20G
+      SCCACHE_CACHE_SIZE: ${{ vars.CI_RUNNER == 'ubuntu-24.04' && '2G' || '20G' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Size parallel compiles to the job's memory
@@ -1065,7 +1071,7 @@ jobs:
             read -ra pkgs <<< "$PACKAGES"
             flags=$(python3 -I scripts/ci/affected.py --test-targets "${pkgs[@]}"); read -ra kinds <<< "$flags"
           fi
-          cargo nextest archive "${scope[@]}" "${kinds[@]}" --cargo-profile ci --locked --archive-file tests.tar.zst
+          bash scripts/ci/with-resource-monitor.sh cargo nextest archive "${scope[@]}" "${kinds[@]}" --cargo-profile ci --locked --archive-file tests.tar.zst
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nextest-archive
@@ -1089,7 +1095,7 @@ jobs:
     runs-on: ${{ vars.CI_RUNNER || 'blacksmith-32vcpu-ubuntu-2404' }}
     # A merge-queue batch runs the full suite here: about 45 minutes, p95 about 54 (Dec 2026). The
     # limit is p95 x 1.5 rounded up, so a slow but healthy run is never cut off at the end and rerun.
-    timeout-minutes: ${{ vars.CI_RUNNER && 180 || 90 }}
+    timeout-minutes: ${{ vars.CI_RUNNER == 'ubuntu-24.04' && 300 || (vars.CI_RUNNER && 180 || 90) }}
     env:
       # Pictures (snapshots, screenshots, ui.render, the viewport's offscreen tests) are drawn on
       # the GPU. The runner has none: Mesa's lavapipe (software Vulkan) draws them, and a test that
@@ -1108,7 +1114,7 @@ jobs:
       CARGO_INCREMENTAL: "0"
       RUSTC_WRAPPER: sccache
       SCCACHE_DIR: /home/runner/.cache/sccache
-      SCCACHE_CACHE_SIZE: 20G
+      SCCACHE_CACHE_SIZE: ${{ vars.CI_RUNNER == 'ubuntu-24.04' && '2G' || '20G' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         # Two commits: `cargo xtask app-geometry` (and its workspace test) judges what HEAD adds to
@@ -1178,11 +1184,11 @@ jobs:
       - name: Build the tests for the target/ disk (a push to main the queue already tested)
         if: needs.changes.outputs.warm == 'true'
         run: |
-          cargo nextest run --workspace --lib --bins --tests --cargo-profile ci --locked --no-run
+          bash scripts/ci/with-resource-monitor.sh cargo nextest run --workspace --lib --bins --tests --cargo-profile ci --locked --no-run
           # The loopback step's build too (same flags and target directory as that step below): the
           # disk's tree index claims everything on the disk was built from this tree, so a build the
           # warm run skipped kept artefacts from an older tree that a later run took as fresh.
-          CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-target}/loopback" cargo nextest run -p solidcraft-kernel -p solidcraft-kernel-solidcore \
+          CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-target}/loopback" bash scripts/ci/with-resource-monitor.sh cargo nextest run -p solidcraft-kernel -p solidcraft-kernel-solidcore \
             --features backend-loopback --lib --cargo-profile ci --locked --no-run
       - name: Run tests
         if: needs.changes.outputs.warm != 'true'
@@ -1250,7 +1256,7 @@ jobs:
           # Test targets only (--lib --bins --tests): no example has tests, and building the
           # workspace's ~100 examples (85 in solidcraft-gpu) only linked binaries nothing runs.
           # Clippy (--all-targets) still checks that every example compiles.
-          cargo nextest run "${scope[@]}" "${kinds[@]}" --cargo-profile ci --locked --profile "$profile" --no-tests=pass \
+          bash scripts/ci/with-resource-monitor.sh cargo nextest run "${scope[@]}" "${kinds[@]}" --cargo-profile ci --locked --profile "$profile" --no-tests=pass \
             --ignore-default-filter -E "($base) & not ($excluded)" || status=$?
           if [ "$status" -ne 0 ] && [ "$status" -ne 100 ]; then exit "$status"; fi
           # The timings are uploaded from the `ci` profile's place, whichever profile ran.
@@ -1284,7 +1290,7 @@ jobs:
           junit=target/nextest/ci-features/junit.xml
           rm -f "$junit"
           status=0
-          CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-target}/loopback" cargo nextest run -p solidcraft-kernel -p solidcraft-kernel-solidcore \
+          CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-target}/loopback" bash scripts/ci/with-resource-monitor.sh cargo nextest run -p solidcraft-kernel -p solidcraft-kernel-solidcore \
             --features backend-loopback --lib --cargo-profile ci --locked --profile ci-features --no-tests=pass || status=$?
           if [ "$status" -ne 0 ] && [ "$status" -ne 100 ]; then exit "$status"; fi
           cargo xtask known-failing --junit "$junit" --nextest-exit "$status"
@@ -1362,7 +1368,7 @@ jobs:
     needs: [changes, checks, clippy]
     if: ${{ !cancelled() && needs.changes.result == 'success' && (github.event_name != 'pull_request' || (needs.checks.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.clippy.result))) && needs.changes.outputs.gpu == 'true' }}
     runs-on: ${{ vars.CI_RUNNER || 'blacksmith-16vcpu-ubuntu-2404' }}
-    timeout-minutes: ${{ vars.CI_RUNNER && 135 || 45 }}
+    timeout-minutes: ${{ vars.CI_RUNNER == 'ubuntu-24.04' && 240 || (vars.CI_RUNNER && 135 || 45) }}
     strategy:
       fail-fast: false
       matrix:
@@ -1384,7 +1390,7 @@ jobs:
       CARGO_INCREMENTAL: "0"
       RUSTC_WRAPPER: sccache
       SCCACHE_DIR: /home/runner/.cache/sccache
-      SCCACHE_CACHE_SIZE: 20G
+      SCCACHE_CACHE_SIZE: ${{ vars.CI_RUNNER == 'ubuntu-24.04' && '2G' || '20G' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/merge-main
@@ -1469,7 +1475,7 @@ jobs:
             done
           fi
           status=0
-          cargo nextest run "${scope[@]}" --lib --cargo-profile ci --locked --profile ci --no-tests=pass \
+          bash scripts/ci/with-resource-monitor.sh cargo nextest run "${scope[@]}" --lib --cargo-profile ci --locked --profile ci --no-tests=pass \
             --ignore-default-filter -E '(package(=solidcraft-gpu) & test(/^path::/)) | (package(=solidcraft-ui-egui) & test(=render_workspace::tests::progressive_image_controls_route_to_the_registered_host))' --partition "count:$SHARD/4" || status=$?
           if [ "$status" -ne 0 ] && [ "$status" -ne 100 ]; then exit "$status"; fi
           cargo xtask known-failing --junit "$junit" --nextest-exit "$status"
@@ -1586,7 +1592,7 @@ jobs:
       CARGO_INCREMENTAL: "0"
       RUSTC_WRAPPER: sccache
       SCCACHE_DIR: /home/runner/.cache/sccache
-      SCCACHE_CACHE_SIZE: 20G
+      SCCACHE_CACHE_SIZE: ${{ vars.CI_RUNNER == 'ubuntu-24.04' && '2G' || '20G' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/merge-main
@@ -1660,7 +1666,7 @@ jobs:
       CARGO_INCREMENTAL: "0"
       RUSTC_WRAPPER: sccache
       SCCACHE_DIR: /home/runner/.cache/sccache
-      SCCACHE_CACHE_SIZE: 20G
+      SCCACHE_CACHE_SIZE: ${{ vars.CI_RUNNER == 'ubuntu-24.04' && '2G' || '20G' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/merge-main
@@ -1887,10 +1893,13 @@ jobs:
     needs: [changes, checks, clippy]
     if: ${{ !cancelled() && needs.changes.result == 'success' && (github.event_name != 'pull_request' || (needs.checks.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.clippy.result))) && (needs.changes.outputs.no_usage_stats == 'true' || needs.changes.outputs.warm == 'true') }}
     runs-on: ${{ vars.CI_RUNNER || 'blacksmith-16vcpu-ubuntu-2404' }}
-    timeout-minutes: ${{ vars.CI_RUNNER && 90 || 40 }}
+    timeout-minutes: ${{ vars.CI_RUNNER == 'ubuntu-24.04' && 180 || (vars.CI_RUNNER && 90 || 40) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/merge-main
+      - name: Size parallel compiles to the job's memory
+        if: vars.CI_RUNNER == 'ubuntu-24.04'
+        run: scripts/ci/build-jobs.sh
       - uses: dtolnay/rust-toolchain@1.99.1
         with:
           targets: wasm32-unknown-unknown
@@ -1913,7 +1922,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' }}
       - name: Build the app and the web app without the feature
         run: |
-          cargo build -p solidcraft --no-default-features --features solidcore --profile ci --locked
+          bash scripts/ci/with-resource-monitor.sh cargo build -p solidcraft --no-default-features --features solidcore --profile ci --locked
           cargo check -p solidcraft-web --target wasm32-unknown-unknown --no-default-features --features solidcore --locked
       - name: The binary has no usage statistics endpoint
         run: |
@@ -2401,7 +2410,7 @@ jobs:
     needs: [changes, checks, clippy]
     if: ${{ !cancelled() && needs.changes.result == 'success' && (github.event_name != 'pull_request' || (needs.checks.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.clippy.result))) && (needs.changes.outputs.solidcore == 'true') }}
     runs-on: ${{ vars.CI_RUNNER || 'blacksmith-16vcpu-ubuntu-2404' }}
-    timeout-minutes: ${{ vars.CI_RUNNER && 180 || 60 }}
+    timeout-minutes: ${{ vars.CI_RUNNER == 'ubuntu-24.04' && 240 || (vars.CI_RUNNER && 180 || 60) }}
     defaults:
       run:
         working-directory: solidcore
@@ -2425,6 +2434,10 @@ jobs:
         run: |
           echo "main_sha=$(git rev-parse HEAD~1)" | tee -a "$GITHUB_OUTPUT"
           echo "tree=$(git rev-parse 'HEAD^{tree}')" | tee -a "$GITHUB_OUTPUT"
+      - name: Size parallel compiles to the job's memory
+        if: vars.CI_RUNNER == 'ubuntu-24.04'
+        working-directory: .
+        run: scripts/ci/build-jobs.sh
       - name: Toolchain (solidcore/rust-toolchain.toml)
         run: rustup show active-toolchain || rustup toolchain install
       # Main saves the cache; every other run restores it, read-only.
@@ -2451,7 +2464,7 @@ jobs:
         with:
           tool: cargo-nextest@0.9.150
       - name: Compile the workspace's tests into an archive (goldens profile)
-        run: cargo nextest archive --workspace --exclude goldens --cargo-profile goldens --archive-file tests.tar.zst
+        run: bash ../scripts/ci/with-resource-monitor.sh cargo nextest archive --workspace --exclude goldens --cargo-profile goldens --archive-file tests.tar.zst
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: solidcore-nextest-archive
@@ -2530,7 +2543,7 @@ jobs:
     needs: [changes, checks, clippy]
     if: ${{ !cancelled() && needs.changes.result == 'success' && (github.event_name != 'pull_request' || (needs.checks.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.clippy.result))) && (needs.changes.outputs.solidcore == 'true') }}
     runs-on: ${{ vars.CI_RUNNER || 'blacksmith-16vcpu-ubuntu-2404' }}
-    timeout-minutes: ${{ vars.CI_RUNNER && 180 || 60 }}
+    timeout-minutes: ${{ vars.CI_RUNNER == 'ubuntu-24.04' && 240 || (vars.CI_RUNNER && 180 || 60) }}
     defaults:
       run:
         working-directory: solidcore
@@ -2540,6 +2553,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/merge-main
+      - name: Size parallel compiles to the job's memory
+        if: vars.CI_RUNNER == 'ubuntu-24.04'
+        working-directory: .
+        run: scripts/ci/build-jobs.sh
       - name: Toolchain (solidcore/rust-toolchain.toml)
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
@@ -2561,7 +2578,7 @@ jobs:
           git -C upstream checkout --detach "$UPSTREAM_COMMIT"
 
       - name: Doctests (goldens profile)
-        run: cargo test --workspace --exclude goldens --profile goldens --doc
+        run: bash ../scripts/ci/with-resource-monitor.sh cargo test --workspace --exclude goldens --profile goldens --doc
       # The tests of the `profile` feature (the profiler's own, and the ones that count a kernel's
       # calls through it) build only with it, so the archive the shards run leaves them out. Only
       # the test targets that hold them, so the rest of the workspace's tests are not built twice:

@@ -217,7 +217,8 @@ jobs:
       CARGO_INCREMENTAL: "0"
       RUSTC_WRAPPER: sccache
       SCCACHE_DIR: /home/runner/.cache/sccache
-      SCCACHE_CACHE_SIZE: 10G
+      SOLIDCRAFT_CI_STANDARD_RUNNER: ${{ vars.CI_RUNNER == 'ubuntu-24.04' }}
+      SCCACHE_CACHE_SIZE: ${{ vars.CI_RUNNER == 'ubuntu-24.04' && '2G' || '10G' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/merge-main
@@ -273,8 +274,8 @@ jobs:
       # results were the same as the release build's, with 2 percent more instructions.
       - name: "Build the CLI (profiling: release without LTO) and the rig's runner"
         run: |
-          cargo build --profile profiling --locked -p solidcraft-cli
-          cargo build --locked -p xtask
+          bash scripts/ci/with-resource-monitor.sh cargo build --profile profiling --locked -p solidcraft-cli
+          bash scripts/ci/with-resource-monitor.sh cargo build --locked -p xtask
       # The result-number check's base: what main recorded for the cases on the rig run of the main
       # commit this change is merged onto (a pull request's merge HEAD~1, a merge group's base, a
       # batch's base). Main's commits are Tickets' batch tips, and a batch that changes what the rig
